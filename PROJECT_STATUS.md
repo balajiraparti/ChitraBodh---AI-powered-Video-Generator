@@ -179,3 +179,7 @@ Final F17 checks: TypeScript and production dashboard build passed after rerunni
 ## 28 November 2026 — F17/F19 manual QA attempt
 
 Identified F17 scheduling and F19 storyboard editing from the tracker. Browser automation reports local browser access unavailable in this chat, so no manual UI sign-off is claimed. Read-only deployed checks found /scheduled returns 404, while homepage/sign-in return 200, database health returns ok, and private Create/publications access requires sign-in. Checked-in daemon counts remain zero; live worker state is unverified. See [QA report](docs/F17-F19-QA-2026-11-28.md). Next: verify/deploy F17 on the stable domain, restore browser access and confirm worker readiness before the full lifecycle walkthrough. No application changes or posts made.
+
+## 28 November 2026 — Pilot AI access approval
+
+Resolved the reported F11/F19 ACCOUNT_APPROVAL_REQUIRED gate for the exact existing account identified by the owner. MongoDB matched one user and set brainstormApproved=true; a read-back using the shared verified-or-approved predicate succeeded. Email verification, sessions, provider keys and usage budgets were not changed. No personal email or credentials recorded in Git. This is an account configuration correction, not a code deployment. Live provider inference and storyboard-worker execution were not tested by this operation; retry both actions in the portal. Existing worker/deployment verification gaps remain open.
