@@ -183,3 +183,5 @@ Identified F17 scheduling and F19 storyboard editing from the tracker. Browser a
 ## 28 November 2026 — Pilot AI access approval
 
 Resolved the reported F11/F19 ACCOUNT_APPROVAL_REQUIRED gate for the exact existing account identified by the owner. MongoDB matched one user and set brainstormApproved=true; a read-back using the shared verified-or-approved predicate succeeded. Email verification, sessions, provider keys and usage budgets were not changed. No personal email or credentials recorded in Git. This is an account configuration correction, not a code deployment. Live provider inference and storyboard-worker execution were not tested by this operation; retry both actions in the portal. Existing worker/deployment verification gaps remain open.
+
+Additional owner-designated pilot account approved on 28 November: exactly one existing user matched, the approval flag was updated, and shared brainstorming/storyboard eligibility read-back passed. Existing account approvals and usage limits remain unchanged. No account email recorded here; live inference was not invoked.
