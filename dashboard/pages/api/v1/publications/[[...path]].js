@@ -1,3 +1,4 @@
+import {managePublication} from '../../../../server/publication-management.mjs';
 import {currentOwner,services,reserve} from '../../../../server/auth.mjs';
 import {instagramConfig} from '../../../../server/instagram.mjs';
 import {publishingOrigin,submitPublication,publicationView} from '../../../../server/publications.mjs';
@@ -17,6 +18,11 @@ export default async function handler(req,res){
       if(!await reserve(store.limits,'publishing:'+owner,6,60000))return res.status(429).json({error:{code:'RATE_LIMITED'}});
       const result=await submitPublication(store,owner,req.headers['idempotency-key'],req.body);
       return res.status(result.status).json(result.error?{error:{code:result.error},publication:result.data}:result.data);
+    }
+    if(parts.length===2&&['edit','cancel','resume'].includes(parts[1])&&req.method==='POST'){
+      if(!await reserve(store.limits,'publish-manage:'+owner,12,60000))return res.status(429).json({error:{code:'RATE_LIMITED'}});
+      const result=await managePublication(store,owner,parts[0],parts[1],req.body);
+      return res.status(result.status).json(result.error?{error:{code:result.error}}:result.data);
     }
     if(parts.length===1&&req.method==='GET'){
       const row=await store.publishJobs.findOne({_id:parts[0],ownerId:owner});return row?res.json(publicationView(row)):res.status(404).end();

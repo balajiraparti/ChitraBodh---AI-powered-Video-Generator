@@ -1,3 +1,4 @@
+import {scheduleWindow} from '../../../server/publication-timing.mjs';
 import {currentOwner,services} from '../../../server/auth.mjs';
 import {safeConnection,instagramConfig} from '../../../server/instagram.mjs';
 import {publicationEligibility,publicationView,publishingOrigin} from '../../../server/publications.mjs';
@@ -12,6 +13,6 @@ export default async function handler(req,res){
     if(e.reason==='MEDIA_NOT_FOUND')return res.status(404).end();
     let configured=true;try{instagramConfig();publishingOrigin();}catch{configured=false;}
     const latest=await store.publishJobs.findOne({ownerId:owner,artifactId},{sort:{createdAt:-1,_id:-1}});
-    return res.json({eligible:configured&&!e.reason,reason:configured?e.reason??null:'PUBLISHING_NOT_CONFIGURED',connection,publication:latest?publicationView(latest):null,serverNow:new Date().toISOString()});
+    return res.json({...((e.artifact)?scheduleWindow(e.artifact.expiresAt):{}),eligible:configured&&!e.reason,reason:configured?e.reason??null:'PUBLISHING_NOT_CONFIGURED',connection,publication:latest?publicationView(latest):null,serverNow:new Date().toISOString()});
   }catch{return res.status(503).json({error:{code:'PUBLISHING_UNAVAILABLE'}});}
 }

@@ -3,7 +3,7 @@
   "info": {
     "title": "ChitraBodh Internal Pilot API",
     "version": "1.0.0",
-    "description": "Proposed API contract, not current localhost implementation. API and database guides define cross-record checks. Target 60–90 seconds; accept 40–90. Cookie session plus CSRF for browser mutations. Email/password self-service registration is supported; no billing."
+    "description": "Proposed API contract, not current localhost implementation. API and database guides define cross-record checks. Target 60\u201390 seconds; accept 40\u201390. Cookie session plus CSRF for browser mutations. Email/password self-service registration is supported; no billing."
   },
   "servers": [
     {
@@ -3029,7 +3029,7 @@
           {
             "name": "artifactId",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -3051,6 +3051,16 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "scheduled"
+              ]
             }
           }
         ],
@@ -3115,7 +3125,8 @@
             "description": "Service unavailable; retry same idempotency key"
           }
         },
-        "x-implementation": "F16"
+        "x-implementation": "F16",
+        "description": "Owner scoped. Pass artifactId for history, or filter=scheduled for all scheduled attempts. Signed cursors bind owner, artifact and filter."
       }
     },
     "/api/v1/publications/{publicationId}": {
@@ -3304,280 +3315,148 @@
     },
     "/api/v1/publications/{publicationId}/cancel": {
       "post": {
-        "operationId": "cancelPublication",
         "tags": [
           "Publications"
         ],
-        "summary": "Cancel before publish dispatch wins",
-        "description": "Cancel before publish dispatch wins. See API guide for ownership and state checks.",
+        "summary": "Cancel a pending publication",
+        "x-implementation": "F17",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
         "parameters": [
           {
             "name": "publicationId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "description": "publicationId"
-          },
-          {
-            "$ref": "#/components/parameters/Idempotency"
-          },
-          {
-            "$ref": "#/components/parameters/Csrf"
-          },
-          {
-            "name": "Origin",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 2048,
-              "format": "uri"
-            },
-            "description": "Must exactly match configured application origin; no wildcard credentialed CORS."
+              "type": "string"
+            }
           }
         ],
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "headers": {
-              "X-Request-ID": {
-                "schema": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 100
-                },
-                "description": "Correlation identifier; not a session secret."
-              },
-              "Cache-Control": {
-                "schema": {
-                  "const": "private, no-store"
-                },
-                "description": "No shared caching."
-              },
-              "Idempotency-Replayed": {
-                "schema": {
-                  "type": "boolean"
-                },
-                "description": "True when returning an accepted earlier intent."
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Publication"
-                },
-                "example": {
-                  "id": "60000000-0000-4000-8000-000000000001",
-                  "projectId": "10000000-0000-4000-8000-000000000001",
-                  "artifactId": "40000000-0000-4000-8000-000000000001",
-                  "connectionId": "50000000-0000-4000-8000-000000000001",
-                  "accountId": "example-account",
-                  "description": "An intuitive guide to linear search.",
-                  "descriptionAvailable": true,
-                  "mode": "schedule",
-                  "dueAt": "2026-10-31T10:30:00Z",
-                  "timezone": "Asia/Kolkata",
-                  "deadlineAt": "2026-10-31T10:45:00Z",
-                  "mediaExpiresAt": "2026-10-31T12:00:00Z",
-                  "state": "scheduled",
-                  "revision": 1,
-                  "createdAt": "2026-10-31T10:00:00Z",
-                  "serverNow": "2026-10-31T10:00:00Z"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/400"
-          },
-          "401": {
-            "$ref": "#/components/responses/401"
-          },
-          "403": {
-            "$ref": "#/components/responses/403"
-          },
-          "404": {
-            "$ref": "#/components/responses/404"
-          },
-          "409": {
-            "$ref": "#/components/responses/409"
-          },
-          "410": {
-            "$ref": "#/components/responses/410"
-          },
-          "413": {
-            "$ref": "#/components/responses/413"
-          },
-          "415": {
-            "$ref": "#/components/responses/415"
-          },
-          "422": {
-            "$ref": "#/components/responses/422"
-          },
-          "429": {
-            "$ref": "#/components/responses/429"
-          },
-          "500": {
-            "$ref": "#/components/responses/500"
-          },
-          "503": {
-            "$ref": "#/components/responses/503"
-          }
-        },
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RevisionCommand"
+                "$ref": "#/components/schemas/F17Cancel"
               }
             }
           }
         },
-        "x-implementation": "Planned F17; not available"
+        "responses": {
+          "200": {
+            "description": "Updated safe receipt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/F16Publication"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Origin mismatch"
+          },
+          "404": {
+            "description": "Not owned or absent"
+          },
+          "409": {
+            "description": "Stale revision or worker already preparing/dispatching"
+          },
+          "410": {
+            "description": "Payload expired"
+          },
+          "422": {
+            "description": "Outside window, wrong account, unavailable media or reconnect required"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "503": {
+            "description": "Temporarily unavailable; read current state before retrying"
+          }
+        }
       }
     },
     "/api/v1/publications/{publicationId}/resume": {
       "post": {
-        "operationId": "resumePublication",
         "tags": [
           "Publications"
         ],
-        "summary": "Explicitly resume after reconnect",
-        "description": "Only needs_reconnection, same verified account, surviving description and eligible artifact. Never resume outcome_unknown/needs_attention.",
+        "summary": "Resume a pending publication",
+        "x-implementation": "F17",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
         "parameters": [
           {
             "name": "publicationId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "description": "publicationId"
-          },
-          {
-            "$ref": "#/components/parameters/Idempotency"
-          },
-          {
-            "$ref": "#/components/parameters/Csrf"
-          },
-          {
-            "name": "Origin",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 2048,
-              "format": "uri"
-            },
-            "description": "Must exactly match configured application origin; no wildcard credentialed CORS."
+              "type": "string"
+            }
           }
         ],
-        "responses": {
-          "202": {
-            "description": "Successful response",
-            "headers": {
-              "X-Request-ID": {
-                "schema": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 100
-                },
-                "description": "Correlation identifier; not a session secret."
-              },
-              "Cache-Control": {
-                "schema": {
-                  "const": "private, no-store"
-                },
-                "description": "No shared caching."
-              },
-              "Idempotency-Replayed": {
-                "schema": {
-                  "type": "boolean"
-                },
-                "description": "True when returning an accepted earlier intent."
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Publication"
-                },
-                "example": {
-                  "id": "60000000-0000-4000-8000-000000000001",
-                  "projectId": "10000000-0000-4000-8000-000000000001",
-                  "artifactId": "40000000-0000-4000-8000-000000000001",
-                  "connectionId": "50000000-0000-4000-8000-000000000001",
-                  "accountId": "example-account",
-                  "description": "An intuitive guide to linear search.",
-                  "descriptionAvailable": true,
-                  "mode": "schedule",
-                  "dueAt": "2026-10-31T10:30:00Z",
-                  "timezone": "Asia/Kolkata",
-                  "deadlineAt": "2026-10-31T10:45:00Z",
-                  "mediaExpiresAt": "2026-10-31T12:00:00Z",
-                  "state": "scheduled",
-                  "revision": 1,
-                  "createdAt": "2026-10-31T10:00:00Z",
-                  "serverNow": "2026-10-31T10:00:00Z"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/400"
-          },
-          "401": {
-            "$ref": "#/components/responses/401"
-          },
-          "403": {
-            "$ref": "#/components/responses/403"
-          },
-          "404": {
-            "$ref": "#/components/responses/404"
-          },
-          "409": {
-            "$ref": "#/components/responses/409"
-          },
-          "410": {
-            "$ref": "#/components/responses/410"
-          },
-          "413": {
-            "$ref": "#/components/responses/413"
-          },
-          "415": {
-            "$ref": "#/components/responses/415"
-          },
-          "422": {
-            "$ref": "#/components/responses/422"
-          },
-          "429": {
-            "$ref": "#/components/responses/429"
-          },
-          "500": {
-            "$ref": "#/components/responses/500"
-          },
-          "503": {
-            "$ref": "#/components/responses/503"
-          }
-        },
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PublicationResume"
+                "$ref": "#/components/schemas/F17Manage"
               }
             }
           }
         },
-        "x-implementation": "Planned F17; not available"
+        "responses": {
+          "200": {
+            "description": "Updated safe receipt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/F16Publication"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Origin mismatch"
+          },
+          "404": {
+            "description": "Not owned or absent"
+          },
+          "409": {
+            "description": "Stale revision or worker already preparing/dispatching"
+          },
+          "410": {
+            "description": "Payload expired"
+          },
+          "422": {
+            "description": "Outside window, wrong account, unavailable media or reconnect required"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "503": {
+            "description": "Temporarily unavailable; read current state before retrying"
+          }
+        }
       }
     },
     "/api/v1/voices/{voiceId}/sample": {
@@ -5203,6 +5082,79 @@
           }
         },
         "x-implementation": "F19"
+      }
+    },
+    "/api/v1/publications/{publicationId}/edit": {
+      "post": {
+        "tags": [
+          "Publications"
+        ],
+        "summary": "Edit a pending publication",
+        "x-implementation": "F17",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "publicationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/F17Manage"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated safe receipt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/F16Publication"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Sign in required"
+          },
+          "403": {
+            "description": "Origin mismatch"
+          },
+          "404": {
+            "description": "Not owned or absent"
+          },
+          "409": {
+            "description": "Stale revision or worker already preparing/dispatching"
+          },
+          "410": {
+            "description": "Payload expired"
+          },
+          "422": {
+            "description": "Outside window, wrong account, unavailable media or reconnect required"
+          },
+          "429": {
+            "description": "Rate limited"
+          },
+          "503": {
+            "description": "Temporarily unavailable; read current state before retrying"
+          }
+        }
       }
     }
   },
@@ -7397,7 +7349,12 @@
               "outcome_unknown",
               "needs_attention",
               "failed",
-              "failed_confirmed"
+              "failed_confirmed",
+              "scheduled",
+              "cancelled",
+              "needs_reconnection",
+              "missed",
+              "expired"
             ]
           },
           "createdAt": {
@@ -7429,6 +7386,36 @@
           },
           "warning": {
             "type": "boolean"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "now",
+              "schedule"
+            ]
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Absolute instant with Z or offset. Required for schedule; inclusive now+10min to mediaExpiry-15min."
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Valid IANA time zone required for schedule; display only."
+          },
+          "title": {
+            "type": "string"
+          },
+          "jobId": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -7457,12 +7444,27 @@
             "maxLength": 2200
           },
           "mode": {
-            "const": "now"
+            "type": "string",
+            "enum": [
+              "now",
+              "schedule"
+            ]
           },
           "confirmed": {
             "const": true
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Absolute instant with Z or offset. Required for schedule; inclusive now+10min to mediaExpiry-15min."
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Valid IANA time zone required for schedule; display only."
           }
-        }
+        },
+        "description": "F17 extends F16: schedule requires dueAt and timezone. Explicit confirmation and Idempotency-Key required."
       },
       "StoryboardPlan": {
         "type": "object",
@@ -8215,6 +8217,58 @@
                 ]
               }
             }
+          }
+        }
+      },
+      "F17Manage": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "expectedRevision",
+          "mode",
+          "confirmed"
+        ],
+        "properties": {
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "now",
+              "schedule"
+            ]
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Absolute instant with Z or offset. Required for schedule; inclusive now+10min to mediaExpiry-15min."
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Valid IANA time zone required for schedule; display only."
+          },
+          "confirmed": {
+            "const": true
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2200
+          }
+        }
+      },
+      "F17Cancel": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "expectedRevision"
+        ],
+        "properties": {
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 1
           }
         }
       }

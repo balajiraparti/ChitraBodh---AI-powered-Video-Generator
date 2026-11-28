@@ -6,7 +6,7 @@ import './stitch-utilities.css';
 import './daylight.css';
 import './storyboard.css';
 
-const destinations = [['/dashboard', 'My videos'], ['/create', 'Create video'], ['/settings', 'Settings']];
+const destinations = [['/dashboard', 'My videos'], ['/create', 'Create video'], ['/scheduled', 'Scheduled posts'], ['/settings', 'Settings']];
 export default function Workspace({ Component, pageProps }) {
   const { pathname } = useRouter();
   const publicPage = ['/', '/preview', '/sign-in'].includes(pathname);

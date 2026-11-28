@@ -58,3 +58,14 @@ section,.project-list li,.studio-note{border-color:var(--stroke)}
 .publish-consent{display:flex!important;gap:12px;align-items:flex-start;line-height:1.6;margin-bottom:20px}.publish-consent input{width:18px;height:18px;flex-shrink:0;margin-top:4px;accent-color:#005142}
 .publication-result{margin-top:24px;padding:20px;background:#f5f3ed;border-left:3px solid #126b58;border-radius:8px}
 @media(max-width:700px){.publish-grid{grid-template-columns:1fr;gap:20px}.publish-details,.publish-preview{padding:18px}.publish-preview video{max-height:45vh}.publish-details .action{width:100%}}
+
+/* F17: use the existing Daylight paper, forest and editorial layout. */
+#daylight .scheduled-list { display:grid; gap:1.25rem; margin-top:2rem; }
+#daylight .schedule-actions { border-top:1px solid #bec9c4; margin-top:1rem; padding-top:1rem; }
+#daylight .publish-details fieldset { border:1px solid #bec9c4; border-radius:12px; padding:1rem; margin:1rem 0; }
+#daylight .publish-details fieldset label { display:block; margin:.6rem 0; }
+#daylight .schedule-actions select,#daylight .publish-details select { display:block; width:100%; max-width:100%; padding:.8rem; margin:.6rem 0; }
+
+#daylight .schedule-notice { background:#f0eee8; border:1px solid #bec9c4; padding:1.2rem; border-radius:12px; }
+#daylight .schedule-card { background:white; border:1px solid #bec9c4; border-radius:16px; padding:28px; margin:0; }
+#daylight .schedule-card h2 { margin-top:0; }

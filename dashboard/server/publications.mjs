@@ -1,11 +1,12 @@
 import {createHash,randomBytes,randomUUID} from 'node:crypto';
 import {z} from 'zod';
 import {safeConnection,openToken} from './instagram.mjs';
+import {publicationTiming,timingInput} from './publication-timing.mjs';
 import {canReadMedia} from './media.mjs';
 export const digest=value=>createHash('sha256').update(value).digest('hex');
 export const publishLeaseMs=60000;
-const input=z.object({artifactId:z.string().min(1).max(128),connectionId:z.uuid(),description:z.string().max(8800).refine(v=>[...v].length<=2200),mode:z.literal('now'),confirmed:z.literal(true)}).strict();
-export function publicationView(row){return {id:row._id,artifactId:row.artifactId,projectId:row.projectId,versionId:row.versionId,accountId:row.accountIdSnapshot,username:row.usernameSnapshot,state:row.state,createdAt:row.createdAt.toISOString(),expiresAt:row.mediaExpiresAt.toISOString(),safeError:row.safeError??null,mediaId:row.mediaId??null,permalink:row.permalink??null,warning:row.warning??false};}
+const input=z.object({artifactId:z.string().min(1).max(128),connectionId:z.uuid(),description:z.string().max(8800).refine(v=>[...v].length<=2200),...timingInput.shape,confirmed:z.literal(true)}).strict();
+export function publicationView(row){return {id:row._id,artifactId:row.artifactId,projectId:row.projectId,title:row.title??'Scheduled explainer',jobId:row.jobId??null,versionId:row.versionId,accountId:row.accountIdSnapshot,username:row.usernameSnapshot,state:row.state,revision:row.revision??1,mode:row.mode??'now',dueAt:(row.dueAt??row.createdAt).toISOString(),timezone:row.timezone??'UTC',createdAt:row.createdAt.toISOString(),expiresAt:row.mediaExpiresAt.toISOString(),safeError:row.safeError??null,mediaId:row.mediaId??null,permalink:row.permalink??null,warning:row.warning??false};}
 export function publishingOrigin(env=process.env){const u=new URL(env.BETTER_AUTH_URL);if(u.protocol!=='https:'||u.username||u.password)throw Error('HTTPS_REQUIRED');return u.origin;}
 export async function publicationEligibility(store,owner,artifactId,connectionId,now=new Date(),session){
   const artifact=await store.artifacts.findOne({_id:artifactId,ownerId:owner},{session});
@@ -28,13 +29,14 @@ export async function submitPublication(store,owner,key,body,now=new Date()){
     const e=await publicationEligibility(store,owner,args.artifactId,args.connectionId,now,session);
     if(e.reason)return {status:e.reason==='MEDIA_NOT_FOUND'?404:422,error:e.reason};
     const {artifact,connection}=e;
+    const timing=publicationTiming(args,artifact.expiresAt,now);if(timing.error)return {status:422,error:timing.error};
     const duplicate=await store.publishJobs.findOne({ownerId:owner,artifactId:artifact._id,accountIdSnapshot:connection.accountId,duplicateBlocked:true},{session});
     if(duplicate)return {status:409,error:'PUBLICATION_EXISTS',data:publicationView(duplicate)};
     // These writes serialize admission and dispatch with disconnect and media mutation.
     await store.instagramConnections.updateOne({_id:owner,revision:connection.revision},{$inc:{publishGuard:1}},{session});
     await store.artifacts.updateOne({_id:artifact._id},{$inc:{publishGuard:1}},{session});
     await store.projects.updateOne({_id:artifact.projectId},{$inc:{publishGuard:1}},{session});
-    const row={_id:randomUUID(),ownerId:owner,key,signature,artifactId:artifact._id,projectId:artifact.projectId,versionId:artifact.versionId,connectionId:connection.connectionId,connectionEpoch:connection.dispatchEpoch,accountIdSnapshot:connection.accountId,usernameSnapshot:connection.username,mediaExpiresAt:artifact.expiresAt,deadlineAt:new Date(Math.min(+artifact.expiresAt,+now+900000)),createdAt:now,nextRunAt:now,leaseUntil:new Date(0),state:'queued',duplicateBlocked:true,fence:0};
+    const row={_id:randomUUID(),ownerId:owner,key,signature,artifactId:artifact._id,projectId:artifact.projectId,title:(e.project.topic??'Scheduled explainer').slice(0,120),jobId:artifact.jobId??null,versionId:artifact.versionId,connectionId:connection.connectionId,connectionEpoch:connection.dispatchEpoch,accountIdSnapshot:connection.accountId,usernameSnapshot:connection.username,mediaExpiresAt:artifact.expiresAt,...timing,revision:1,createdAt:now,nextRunAt:timing.dueAt,leaseUntil:new Date(0),state:args.mode==='schedule'?'scheduled':'queued',duplicateBlocked:true,fence:0};
     await store.publishJobs.insertOne(row,{session});
     await store.publishPayloads.insertOne({_id:row._id,ownerId:owner,description:args.description,expiresAt:artifact.expiresAt},{session});
     return {status:202,data:publicationView(row)};
@@ -42,7 +44,7 @@ export async function submitPublication(store,owner,key,body,now=new Date()){
 }
 export async function claimPublication(store,now=new Date()){
   // Lost dispatch responses are never reset to queued, even after lease expiry.
-  return store.publishJobs.findOneAndUpdate({state:{$in:['queued','preparing','processing','publishing','outcome_unknown']},nextRunAt:{$lte:now},leaseUntil:{$lte:now}},{$set:{leaseUntil:new Date(+now+publishLeaseMs),leaseOwner:randomUUID()},$inc:{fence:1}},{sort:{nextRunAt:1,createdAt:1,_id:1},returnDocument:'after'});
+  return store.publishJobs.findOneAndUpdate({state:{$in:['scheduled','queued','preparing','processing','publishing','outcome_unknown','needs_reconnection']},nextRunAt:{$lte:now},leaseUntil:{$lte:now}},{$set:{leaseUntil:new Date(+now+publishLeaseMs),leaseOwner:randomUUID()},$inc:{fence:1}},{sort:{nextRunAt:1,createdAt:1,_id:1},returnDocument:'after'});
 }
 const lease=(row,now=new Date())=>({_id:row._id,fence:row.fence,leaseOwner:row.leaseOwner,leaseUntil:{$gt:now}});
 export async function savePublication(store,row,fields,delay=0){
@@ -52,7 +54,7 @@ async function dispatchGuard(store,row,state){
   return store.client.withSession(session=>session.withTransaction(async()=>{
     const now=new Date();
     const current=await store.publishJobs.findOne({...lease(row,now),state:row.state},{session});
-    if(!current||+row.deadlineAt<=+now)return false;
+    if(!current||+row.deadlineAt<=+now||+(row.dueAt??row.createdAt)>+now)return false;
     const c=await store.instagramConnections.findOne({_id:row.ownerId,connectionId:row.connectionId,accountId:row.accountIdSnapshot,dispatchEpoch:row.connectionEpoch,status:'connected',tokenExpiresAt:{$gt:now}},{session});
     const a=await store.artifacts.findOne({_id:row.artifactId,ownerId:row.ownerId,state:'ready',expiresAt:{$gt:now}},{session});
     const p=await store.projects.findOne({_id:row.projectId,ownerId:row.ownerId,deletedAt:{$exists:false},status:{$ne:'deleting'}},{session});
@@ -76,6 +78,10 @@ export async function runPublicationStep(store,row,config,provider,origin){
   const fail=message=>savePublication(store,row,{state:'failed',duplicateBlocked:false,safeError:message});
   const unknown=message=>savePublication(store,row,{state:'outcome_unknown',safeError:message},60000);
   const c=await store.instagramConnections.findOne({_id:row.ownerId,connectionId:row.connectionId,accountId:row.accountIdSnapshot,status:'connected',tokenExpiresAt:{$gt:new Date()}});
+  const pause=message=>savePublication(store,row,{state:'needs_reconnection',safeError:message,revision:(row.revision??1)+1},Math.max(0,+row.mediaExpiresAt-Date.now()));
+  if(row.state==='needs_reconnection')return savePublication(store,row,{state:'expired',duplicateBlocked:false,safeError:'The video expired before this post was resumed.'});
+  if(!uncertain&&Date.now()>=+row.deadlineAt)return savePublication(store,row,{state:Date.now()>=+row.mediaExpiresAt?'expired':'missed',duplicateBlocked:false,safeError:'The publishing window passed. Nothing was posted.'});
+  if(!c&&!uncertain&&row.mode==='schedule')return pause('Reconnect the same Instagram account, then explicitly resume this post.');
   if(!c)return uncertain?savePublication(store,row,{state:'needs_attention',safeError:'Reconnect the same Instagram account, then check status. Do not repost.'}):fail('Instagram disconnected or expired. Reconnect and submit a new request.');
   let token;try{token=openToken(c,config.key);}catch{return uncertain?unknown('Could not check Instagram status.'):fail('Instagram credentials could not be read. Reconnect your account.');}
   if(uncertain){
@@ -88,9 +94,11 @@ export async function runPublicationStep(store,row,config,provider,origin){
     }catch{return unknown('Could not confirm the result with Meta. Do not repost; check status again.');}
   }
   if(Date.now()>=+row.deadlineAt)return fail('The publishing deadline passed. This request was not dispatched.');
+  if(c.dispatchEpoch!==row.connectionEpoch&&row.mode==='schedule')return pause('The connection changed. Review and explicitly resume this post.');
   if(c.dispatchEpoch!==row.connectionEpoch)return fail('The Instagram connection changed. Confirm a new request to publish.');
   if(row.state==='preparing')return fail('Preparation was interrupted before publishing. You can submit a new request.');
-  if(row.state==='queued'){
+  if(row.state==='queued'||row.state==='scheduled'){
+    if(Date.now()<+(row.dueAt??row.createdAt))return savePublication(store,row,{},+(row.dueAt??row.createdAt)-Date.now());
     let dispatched=false;
     try{
       await provider.verify(row.accountIdSnapshot,token);

@@ -61,3 +61,7 @@ Run `npm run publishing:worker` alongside the production dashboard and generatio
 Meta receives an expiring bearer URL to one ready video; Filebase remains private. Redact `/api/v1/publishing-media/*` from reverse-proxy/access logs and keep ephemeral collections out of backups. Do not start workers using different encryption keys or application origins against the same queue.
 
 Live acceptance still requires an explicitly approved test video, destination and post caption. Verify the resulting Reel on Instagram, its permalink, disconnect/reconnect fencing, and failure status. Controlled tests do not publish to an actual Instagram account. F15 connected status was reported by the owner on 24 November; independent full lifecycle sign-off remains pending.
+
+## F17 scheduling runtime — 28 November 2026
+
+The existing publishing worker now consumes due schedules from Atlas; no separate cron process is needed. Keep one or more fenced publishing workers continuously available. A paused cloud daemon or sleeping local machine cannot publish on time. Recovery only dispatches within the retained deadline; it never extends storage or publishes late. Use Share to Instagram to select a time, then Scheduled posts to inspect/reschedule/cancel pending work. Reconnect the original Instagram account and explicitly resume paused work. Current implementation restricts changes to work not yet claimed/preparing. The F16 live Meta and cloud-worker verification gates still apply; controlled Atlas tests are not live publishing approval.
