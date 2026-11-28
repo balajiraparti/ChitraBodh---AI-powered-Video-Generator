@@ -185,3 +185,14 @@ Identified F17 scheduling and F19 storyboard editing from the tracker. Browser a
 Resolved the reported F11/F19 ACCOUNT_APPROVAL_REQUIRED gate for the exact existing account identified by the owner. MongoDB matched one user and set brainstormApproved=true; a read-back using the shared verified-or-approved predicate succeeded. Email verification, sessions, provider keys and usage budgets were not changed. No personal email or credentials recorded in Git. This is an account configuration correction, not a code deployment. Live provider inference and storyboard-worker execution were not tested by this operation; retry both actions in the portal. Existing worker/deployment verification gaps remain open.
 
 Additional owner-designated pilot account approved on 28 November: exactly one existing user matched, the approval flag was updated, and shared brainstorming/storyboard eligibility read-back passed. Existing account approvals and usage limits remain unchanged. No account email recorded here; live inference was not invoked.
+
+
+## 28 November 2026 — F19 blocked-preview recovery
+
+Diagnosed the owner-designated account's blocking request: queued, zero attempts, and past its five-minute deadline. Timeout cleanup previously depended on the worker running. Added owner-scoped expired-operation recovery to storyboard reads and start/edit admission using existing transactional settlement/fencing. Live busy conflicts now return the owned storyboard ID; Create separates busy, changed-draft and pending-candidate messages and links to the blocking storyboard instead of cycling through the draft.
+
+Recovered one expired request for the affected account in Atlas; zero active requests remained and drafts were preserved. Started the local storyboard worker in a hidden process; readiness log and running process verified. This is a workstation-dependent test service, not cloud-worker deployment or successful live inference evidence. Existing support for multiple saved drafts is unchanged; a proposed 15-draft cap and draft deletion are separate product decisions, not prerequisites for this repair.
+
+Checks: extended Atlas lifecycle passed all three tests, including stale queued recovery without worker execution, owned busy recovery metadata, retry admission, cancellation/fencing and approved-plan preservation. TypeScript passed. Production build initially hit sandbox EPERM; unrestricted verification follows. No real video/post generated. Next: retry Preview storyboard from the saved idea, deploy the recovery UI/API and configure an always-running cloud worker before production sign-off.
+
+Final recovery checks: production build passed outside the sandbox; six rendered-page regression checks passed. The live expired-record repair and running local worker are verified; the new recovery UI/API still requires production promotion.

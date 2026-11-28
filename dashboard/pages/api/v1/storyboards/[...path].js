@@ -15,6 +15,6 @@ export default async function handler(req,res){
    result=await storyboardCommand(store,owner,id,action,req.headers['idempotency-key'],req.body);
   }else{res.setHeader('Allow',action?'POST':'GET');return res.status(405).end();}
   if(result.status===429)res.setHeader('Retry-After','60');
-  return res.status(result.status).json(result.error?{error:{code:result.error}}:result.data);
+  return res.status(result.status).json(result.error?{error:{code:result.error},...(result.data?{recovery:result.data}:{})}:result.data);
  }catch{return res.status(503).json({error:{code:'STORYBOARD_UNAVAILABLE'}});}
 }

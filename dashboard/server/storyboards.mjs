@@ -13,6 +13,7 @@ const revision=z.number().int().positive();
 const editSchema=z.object({expectedRevision:revision,scope:z.enum(['scene','storyboard']),sceneId:z.string().max(40).optional(),feedback:z.string().trim().min(1).refine(s=>[...s].length<=1000).optional(),narration:z.string().min(20).max(1300).optional()}).strict().refine(v=>(v.feedback!==undefined)!==(v.narration!==undefined)).refine(v=>v.scope==='scene'?!!v.sceneId:!v.sceneId&&!v.narration);
 export const storyboardSchemas={start:z.object({expectedProjectRevision:revision}).strict(),edit:editSchema,apply:z.object({expectedRevision:revision,operationId:z.uuid()}).strict(),discard:z.object({expectedRevision:revision,operationId:z.uuid()}).strict(),cancel:z.object({operationId:z.uuid()}).strict(),generate:z.object({expectedRevision:revision,planHash:z.string().length(64),confirmed:z.literal(true)}).strict()};
 export async function readStoryboard(store,ownerId,id){
+ await recoverExpiredStoryboards(store,ownerId);
  const head=await store.storyboardHeads.findOne({_id:id,ownerId});
  if(!head)return fail(404,'STORYBOARD_NOT_FOUND');
  if(head.expiresAt<=new Date())return fail(410,'STORYBOARD_EXPIRED');
@@ -32,6 +33,7 @@ export async function storyboardCommand(store,ownerId,id,action,key,body){
  if(['start','edit'].includes(action)){
   const ids=ObjectId.isValid(ownerId)?[ownerId,new ObjectId(ownerId)]:[ownerId];
   if(!await store.db.collection('user').findOne({_id:{$in:ids},$or:[{emailVerified:true},{brainstormApproved:true}]}))return fail(403,'ACCOUNT_APPROVAL_REQUIRED');
+  await recoverExpiredStoryboards(store,ownerId);
   if(!await reserve(store.limits||store.db.collection('auth_limits'),'storyboard:'+ownerId,6,60000))return fail(429,'RATE_LIMITED');
  }
  try{return await store.client.withSession(session=>session.withTransaction(async()=>{
@@ -52,7 +54,8 @@ export async function storyboardCommand(store,ownerId,id,action,key,body){
    if(action==='start'&&project.revision!==args.expectedProjectRevision)return fail(409,'DRAFT_CHANGED');
    if(action==='edit'&&(head.projectRevision!==project.revision||!head.plan))return fail(409,'DRAFT_CHANGED');
    if(head?.pendingCandidateId&&head.expiresAt>now)return fail(409,'RESOLVE_CHANGES_FIRST');
-   if(await store.storyboardOperations.findOne({ownerId,active:true},opts))return fail(409,'STORYBOARD_BUSY');
+   const busy=await store.storyboardOperations.findOne({ownerId,active:true},opts);
+   if(busy)return {status:409,error:'STORYBOARD_BUSY',data:{storyboardId:busy.boardId}};
    if(args.sceneId&&!head.plan.scenes.some(s=>s.id===args.sceneId))return fail(422,'SCENE_NOT_FOUND');
    const opId=randomUUID(),baseRevision=(head?.revision||0),expiresAt=action==='start'?(head?.plan&&head.expiresAt>now?head.expiresAt:new Date(+now+300000)):head.expiresAt;
    const op={_id:opId,ownerId,projectId:id,boardId:id,baseRevision,projectRevision:project.revision,action,args,boardExpiresAt:head?.plan&&head.expiresAt>now?head.expiresAt:null,sourcePlan:action==='edit'?head.plan:null,topic:project.topic,expiresAt:new Date(+now+TWO_HOURS),state:'queued',active:true,fence:0,attempts:0,createdAt:now,deadline:new Date(+now+300000),leaseUntil:new Date(0)};
@@ -95,6 +98,14 @@ export async function storyboardCommand(store,ownerId,id,action,key,body){
   await store.storyboardReceipts.insertOne({_id:commandId,ownerId,signature,result,expiresAt:new Date(+now+2*86400000)},opts);
   return result;
  }));}catch(e){if(e.code!==11000)throw e;const receipt=await store.storyboardReceipts.findOne({_id:commandId});return receipt?(receipt.signature===signature?receipt.result:fail(409,'KEY_REUSED')):fail(409,'STORYBOARD_BUSY');}
+}
+
+// Admission and reads must recover expired work even when no worker is available.
+// settle uses the operation fence and a transaction, preserving plans and rejecting late results.
+export async function recoverExpiredStoryboards(store,ownerId,now=new Date()){
+ const expired=await store.storyboardOperations.find({ownerId,active:true,deadline:{$lte:now}}).toArray();
+ for(const op of expired)await settle(store,op,null,'Planning timed out. Your saved idea is safe; try again.');
+ return expired.length;
 }
 
 export async function processStoryboard(store,infer){

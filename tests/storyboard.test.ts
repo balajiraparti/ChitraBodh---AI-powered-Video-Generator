@@ -38,6 +38,12 @@ test('Atlas storyboard lifecycle: replay, isolation, candidates, fencing, fixed 
   assert.equal((await call('start',{expectedProjectRevision:2},key)).error,'KEY_REUSED');
   assert.equal((await readStoryboard(store,'foreign',id)).status,404);
   assert.equal((await storyboardCommand(store,'foreign',id,'cancel',randomUUID(),{operationId:a.data.operationId})).status,404);
+  const busy=await call('start',{expectedProjectRevision:1});assert.equal(busy.error,'STORYBOARD_BUSY');assert.equal(busy.data.storyboardId,id);
+  await store.storyboardOperations.updateOne({_id:a.data.operationId},{$set:{deadline:new Date(0)}});
+  await clearRate();
+  const replacement=await call('start',{expectedProjectRevision:1});assert.equal(replacement.status,202);
+  assert.equal((await store.storyboardOperations.findOne({_id:a.data.operationId})).active,false);
+  assert.equal(await store.storyboardOperations.countDocuments({ownerId:owner,active:true}),1);
   // Scope processing to this test's queue; do not claim a real creator's pending work.
   const scoped={...store,storyboardOperations:new Proxy(store.storyboardOperations,{get(target,prop){if(prop==='findOneAndUpdate')return (filter:any,...args:any[])=>target.findOneAndUpdate({...filter,ownerId:owner},...args);if(prop==='find')return(filter:any,...args:any[])=>target.find({...filter,ownerId:owner},...args);const value=(target as any)[prop];return typeof value==='function'?value.bind(target):value}})};
   assert.equal(await processStoryboard(scoped,async()=>plan()),true);

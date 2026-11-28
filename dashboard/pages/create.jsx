@@ -25,6 +25,7 @@ function Editor({initial,seed,voices,activeJobId}) {
   const [captions,setCaptions]=useState(initial?.captions ?? seed?.captions ?? true);
   const available=voices.some(voice=>voice.id===voiceCatalogId && voice.available);
   const [message,setMessage]=useState('');
+  const [busyBoard,setBusyBoard]=useState(null);
   const [pending,setPending]=useState(null);
   const busy=pending!==null;
   const request=useRef(null);
@@ -32,7 +33,7 @@ function Editor({initial,seed,voices,activeJobId}) {
   const dirty=draft && (topic.trim()!==draft.topic || captions!==draft.captions || voiceCatalogId!==draft.voiceCatalogId);
   async function generate(){
     if(busy||!available||!topic.trim()||[...topic].length>2000)return;
-    setPending('generation');setMessage('');
+    setPending('generation');setMessage('');setBusyBoard(null);
     try{
       let saved=draft;
       if(!saved||dirty){
@@ -50,7 +51,11 @@ function Editor({initial,seed,voices,activeJobId}) {
       const data=await r.json();
       if(r.ok){generation.current=null;await router.push('/storyboards/'+saved.id);return;}
       if(r.status<500)generation.current=null;
-      setMessage(data.error?.code==='ACCOUNT_APPROVAL_REQUIRED'?'Your account needs administrator approval to use AI planning.':r.status===429?'Wait a minute before asking AI again.':r.status===409?'Another storyboard is running or this idea changed. Reopen your saved idea.':'Could not prepare the storyboard. Your idea is saved; try again.');
+      const code=data.error?.code;
+      if(code==='STORYBOARD_BUSY')setBusyBoard(data.recovery?.storyboardId??null);
+      const messages={STORYBOARD_BUSY:'A storyboard request is already queued or running. Open it to check progress or cancel it. Your current draft is saved.',DRAFT_CHANGED:'This draft was updated in another tab. Copy any unsaved text, then reopen the latest saved draft.',RESOLVE_CHANGES_FIRST:'Review the pending storyboard changes before starting again.',ACCOUNT_APPROVAL_REQUIRED:'Your account needs administrator approval to use AI planning.'};
+      if(code==='RESOLVE_CHANGES_FIRST')setBusyBoard(saved.id);
+      setMessage(messages[code]??(r.status===429?'Wait a minute before asking AI again.':'Could not prepare the storyboard. Your idea is saved; try again.'));
     }catch{setMessage('Could not confirm the request. Your idea is safe. Try again.');}finally{setPending(null);}
   }
   const length=[...topic].length;
@@ -92,6 +97,7 @@ function Editor({initial,seed,voices,activeJobId}) {
     <button className="action" disabled={busy || !available || !topic.trim() || length>2000}>{pending==='save'?'Saving…':'Save draft'}</button>
     </div>
     <span role="status">{message}</span>
+    {busyBoard&&<Link className="action" href={'/storyboards/'+busyBoard}>Open current storyboard</Link>}
     {draft && <Link href={'/create?draft='+draft.id}>Open saved draft</Link>}
   </form></section><div className="composer-side"><div hidden={!ideasOpen}><IdeaAssistant open={ideasOpen} setOpen={setIdeasOpen} draftId={draft?.id} topic={topic} disabled={busy} onChoose={idea=>{setTopic(idea);setMessage("Idea selected. You can edit it before creating a video.");}}/></div>{!ideasOpen && <StitchComposition/>}</div></div></>;
 }
