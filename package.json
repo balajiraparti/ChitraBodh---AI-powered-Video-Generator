@@ -11,13 +11,14 @@
     "cleanup": "tsx src/cli.ts cleanup",
     "test": "tsx --test tests/*.test.ts tests/*.test.tsx tests/*.test.mjs",
     "typecheck": "tsc --noEmit",
-    "dashboard": "next dev dashboard --hostname 127.0.0.1",
+    "dashboard": "node scripts/local-dev.mjs",
     "dashboard:build": "next build dashboard --webpack",
     "worker": "tsx scripts/generation-worker.mjs",
     "publishing:worker": "node scripts/publishing-worker.mjs",
     "media:cleanup": "tsx scripts/media-cleanup.mjs",
     "worker:recover": "tsx scripts/worker-recover.mjs",
-    "storyboard:worker": "tsx scripts/storyboard-worker.mjs"
+    "storyboard:worker": "tsx scripts/storyboard-worker.mjs",
+    "dev:local": "node scripts/local-dev.mjs --all"
   },
   "engines": {
     "node": ">=22"

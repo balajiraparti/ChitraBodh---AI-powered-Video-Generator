@@ -6,6 +6,10 @@ For current implementation status, the next feature and its acceptance criteria,
 
 Turn an educational topic into a vertical motion-graphics explainer. This is the local generation experiment described in the PRD, not the complete SaaS application.
 
+## Run the application locally
+
+Run `npm run dev:local` from the repository root and open **http://127.0.0.1:3000**. This starts the dashboard and both generation workers. For dashboard-only work use `npm run dashboard`. See [local setup and configuration](docs/Local-Development.md).
+
 ## Try the visual demo
 
 Requires Node 22+, Chrome or Edge, and FFmpeg/ffprobe on PATH. Dependencies are pinned in `package-lock.json`.

@@ -265,3 +265,10 @@ Unchanged draft saves preserve the revision; content-identical legacy heads can 
 Checks: 97 regression tests passed (12 opt-in skipped); focused freshness check added afterwards. Atlas controlled integration passed for concurrent distinct ideas, same-topic races (exactly one operation), idempotent replay, saved-plan duplicate detection, FIFO claim and execution deadline. Temporary records were removed, no AI providers called. Typecheck/build verification recorded in handoff. Connection setup installs the per-board unique index before removing legacy ownerId_1; this migration ran against configured Atlas during verification. Stop old web/worker instances during rollout so they cannot recreate the legacy index.
 
 Vercel inspection confirmed dev pushes build Preview deployments, while Production remains on the older registration-fix build. This explains why earlier fixes were absent at the public URL. Production deployment and matching worker restart are pending; full render delivery remains separately unverified.
+
+
+## 29 November 2026 — Local dashboard startup fix
+
+Diagnosed local BETTER_AUTH_URL pointing to an obsolete Cloudflare tunnel. `npm run dashboard` now uses a dedicated local launcher that loads existing env files and pins authentication/public origin to http://127.0.0.1:3000 (or LOCAL_DASHBOARD_PORT). No production configuration or secrets changed. `npm run dev:local` starts dashboard plus storyboard and generation workers with process-group shutdown; publishing remains opt-in to avoid posting while testing. Existing cloud data/providers remain in use.
+
+Checks: seven focused tests passed; TypeScript passed; actual dashboard startup reached Ready. HTTP sign-in and sign-up pages returned 200 without redirects; signed-out dashboard returned 307 to local /sign-in. Dashboard left running for user testing. All-in-one command composition verified without invoking paid generation. See docs/Local-Development.md. Full rendered-video recovery and hosted deployment sign-off remain pending. Prior production rebuild 8ebyP8fSDbJWgoX4UzdfxvVMXvKG was submitted before user switched to local testing; its final status was not verified.
