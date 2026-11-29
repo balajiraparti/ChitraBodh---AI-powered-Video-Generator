@@ -27,3 +27,10 @@ Before migration: implement a MongoDB transactional outbox so a committed genera
 5. Test live scene edit/apply and provider fallback. Valid plans still require visual and factual review; provider outages cannot be eliminated by a queue library.
 
 References: https://docs.bullmq.io/guide/going-to-production ; https://vercel.com/docs/functions/limitations ; https://docs.aws.amazon.com/AmazonECS/latest/developerguide/ecs_services.html
+
+
+## Selected host: Vercel
+
+The owner selected Vercel. Official daemon documentation confirms production-only Docker workers, restart supervision and configurable instance counts. Hobby currently allows 5 active CPU-hours and 420 GB-hours monthly; when either is exhausted, daemons stop until reset or upgrade. At the current planned sizes, a 2 GiB generation worker plus 1 GiB storyboard worker consumes 3 GB-hours per wall-clock hour, exhausting the memory allowance in roughly 140 hours even when idle. This is suitable for bounded pilot testing, not continuous month-long operation. Verify actual account usage/entitlement and approve any paid upgrade separately. Do not activate zero-count workers by accident during an unrelated production deploy.
+
+Source checked 29 November: https://vercel.com/docs/daemons/limits and https://vercel.com/docs/daemons/managing-daemons . No hosted daemon was activated in this checkpoint.
