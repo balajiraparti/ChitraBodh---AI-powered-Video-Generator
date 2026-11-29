@@ -9,6 +9,7 @@ async function withProvider(status:number,check:(config:ProviderConfig,seen:stri
  const server=createServer(async(req,res)=>{
   for await(const _ of req){};
   seen.push(req.url!);res.setHeader('Content-Type','application/json');
+  if(status===200&&req.url!.includes('/primary:')){res.end(JSON.stringify({candidates:[{content:{parts:[{text:'{}'}]}}]}));return;}
   if(allFail||req.url!.includes('/primary:')){res.writeHead(status).end(JSON.stringify({error:{status:'TEST_ERROR'}}));return;}
   res.end(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify(demoPlan)}]}}]}));
  });
@@ -37,5 +38,16 @@ test('fallback exhaustion and cancellation stop; total request budget remains bo
   const budget=new Budget();for(let i=0;i<3;i++)await budget.take('gemini');
   await assert.rejects(()=>planVideo('water cycle',config,budget),/budget exhausted/);assert.equal(seen.length,1);assert.equal(budget.calls.gemini,4);
   await assert.rejects(()=>planVideo('water cycle',config,new Budget(),'',AbortSignal.abort()));assert.equal(seen.length,1);
+ });
+});
+
+test('invalid structured plan sends the next repair to configured Gemini alternative',async()=>{
+ await withProvider(200,async(config,seen)=>{
+  const budget=new Budget();
+  await assert.rejects(()=>planVideo('water cycle',config,budget),/invalid scene plan/);
+  assert.equal(budget.repairGeminiModel,'backup');
+  const plan=await planVideo('water cycle',config,budget,'Repair invalid scene');
+  assert.equal(plan.title,demoPlan.title);assert.equal(seen.length,2);
+  assert.ok(seen[1].includes('/backup:'));assert.equal(budget.calls.nvidia,0);
  });
 });

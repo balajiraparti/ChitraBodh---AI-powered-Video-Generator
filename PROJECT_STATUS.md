@@ -207,3 +207,15 @@ Final recovery checks: production build passed outside the sandbox; six rendered
 - Extracted reusable storyboard inference, supplied failed candidate context for AI repair within the existing four-provider-call cap, and added redacted worker diagnostics (category/status, no provider payload or credentials).
 - Verification: six targeted checks passed including isolated Atlas admission, timeout recovery, ownership, edits, cancellation, fencing, fixed expiry and approved snapshots; TypeScript passed. Production build passed. Live Gemini scene-only probes did **not** pass: invalid scene schema/missing movement, intermittent 503, and repair budget exhaustion. No voiceover, MP4 or Instagram post was generated.
 - Remaining: live AI scene generation/edit/apply/browser sign-off, deployment of this checkpoint and an always-on planning worker. F19 is **not signed off**. Local worker availability alone does not fix production deployment or guarantee provider output validity.
+
+
+### 29 November — F19 Gemini plan validation repair checkpoint
+
+Reproduced live failures with the configured Gemini key: missing connector destinations, missing cue substrings, decorative-only recap motion, 51–82-word scripts, plus intermittent 503s and fallback timeouts. These are output-contract/provider-availability failures, not evidence of a rejected key.
+
+- Provider schema now separates connectors from solid objects and requires both connector endpoints; move actions require both destination coordinates. Added script-length guidance to the narration schema and removed contradictory scene/total word counts.
+- Validation reports the scene and connector ID plus allowed object references. Repairs keep the entire candidate instead of cutting JSON at 24,000 characters; an invalid model response selects the configured Gemini alternative for the next full-plan repair. NVIDIA is not invoked when Gemini is selected.
+- Short initial scripts get a focused Gemini expansion call that preserves visual objects and must still satisfy existing speech cues, geometry, pacing and duration validators. Failed expanded candidates are retained for subsequent repair. All calls remain within the existing four-call budget; no local narration is fabricated. Exact-narration scene edits do not use this expansion step.
+- Deterministic normalization fixes case-only speech cues and white-on-light palette contrast. Missing cue text and broken references still fail. Plans are revalidated after layout repair.
+- Checks: full suite 91 passed, 11 opt-in checks skipped; production build passed; final TypeScript and focused tests passed. New tests cover required schema fields, repair model selection, cue preservation, contrast and request budgets.
+- Live probes did not achieve a validated storyboard; short-script/visual failures were followed by 503s or fallback timeouts. No speech, MP4 or publication was created. F19 remains open for a successful live initial plan/edit/apply and browser review. No Vercel promotion was performed; update worker and dashboard together before production verification.

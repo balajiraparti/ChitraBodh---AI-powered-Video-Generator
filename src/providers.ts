@@ -9,13 +9,23 @@ import {repairArrayStories,type ArrayStory} from './array-story';
 // Deterministic fixes for common storyboard slips, applied before validation so no model request is spent on them.
 export function repairIllustrationDraft(candidate:unknown){
  try{
-  const scenes=(candidate as {scenes?:{illustration?:{objects?:any[];actions?:any[]}}[]}).scenes;
+  const scenes=(candidate as {scenes?:{illustration?:{background?:string;objects?:any[];actions?:any[]}}[]}).scenes;
   if(!Array.isArray(scenes))return;
   for(const scene of scenes){
    const illustration=scene?.illustration;if(!illustration||!Array.isArray(illustration.objects)||!Array.isArray(illustration.actions))continue;
    const {objects,actions}=illustration;
+   // Accessible palette normalization; avoid invisible light objects on light canvases.
+   if(illustration.background!=='night')for(const object of objects){if(object?.color==='white'&&object.kind!=='text')object.color='gray';}
+
    const narration=(scene as {narration?:string}).narration;
-   if(typeof narration==='string')highlightSilentSentences(narration,objects,actions);
+   if(typeof narration==='string'){
+    for(const action of actions){
+     if(typeof action?.phrase!=='string'||narration.includes(action.phrase))continue;
+     let at=-1;for(let i=0;i<(action.occurrence??1);i++){at=narration.toLowerCase().indexOf(action.phrase.toLowerCase(),at+1);if(at<0)break;}
+     if(at>=0)action.phrase=narration.slice(at,at+action.phrase.length);
+    }
+    highlightSilentSentences(narration,objects,actions);
+   }
    // Flow and draw only make sense on connectors; on anything else they become a highlight.
    for(const action of actions){
     const target=objects.find(o=>o?.id===action?.targetId);
@@ -87,6 +97,7 @@ export class Budget {
   calls={gemini:0,nvidia:0,elevenlabs:0};
   unavailableGeminiModels=new Set<string>();
   selectedGeminiModel?:string;
+  repairGeminiModel?:string;
   exhaustedElevenKeys=new Set<string>();
   constructor(private onChange:(counts:Budget['calls'])=>Promise<void>=async()=>{}){}
   async take(name:keyof Budget['calls']) {const limit=name==='elevenlabs'?3:4;const used=name==='elevenlabs'?this.calls.elevenlabs:this.calls.gemini+this.calls.nvidia;if(used>=limit)throw new Error(`${name} request budget exhausted.`);this.calls[name]++;await this.onChange({...this.calls});}
@@ -111,7 +122,7 @@ async function request(url:string,headers:Record<string,string>,body:unknown,pro
 }
 export async function planVideo(topic:string,config:ProviderConfig,budget:Budget,feedback='',signal?:AbortSignal):Promise<Plan> {
  if(config.storyboardProvider==='nvidia'){if(!config.nvidiaKey||!config.nvidiaModel)throw new Error('Set NVIDIA_API_KEY and NVIDIA_MODEL in .env.');return planVideoForModel(topic,config,budget,feedback,signal);}
- const models=[...new Set([config.geminiModel,...(config.geminiFallbackModels??[])])];
+ const models=[...new Set([budget.repairGeminiModel,config.geminiModel,...(config.geminiFallbackModels??[])].filter((m):m is string=>!!m))];
  let lastError:unknown;
  for(const model of models){
   if(budget.unavailableGeminiModels.has(model))continue;
@@ -120,6 +131,9 @@ export async function planVideo(topic:string,config:ProviderConfig,budget:Budget
   try{return await planVideoForModel(topic,{...config,geminiModel:model},budget,feedback,signal);}
   catch(error){
    const eligible=error instanceof ProviderError&&error.provider==='Gemini'&&[404,429,500,502,503,504].includes(error.status)||error instanceof Error&&error.name==='TimeoutError';
+   if(!eligible&&error instanceof Error&&(error as Error & {candidate?:unknown}).candidate){
+    budget.repairGeminiModel=models.find(m=>m!==model&&!budget.unavailableGeminiModels.has(m))??model;
+   }
    if(signal?.aborted||!eligible)throw error;
    budget.unavailableGeminiModels.add(model);lastError=error;
    console.log('Gemini model unavailable: '+model+'; checking configured fallback.');
@@ -138,8 +152,23 @@ async function planVideoForModel(topic:string,config:ProviderConfig,budget:Budge
   delete sceneSchema.properties.motion;
   delete sceneSchema.properties[binary?'illustration':'arrayStory'];
   for(const key of ['nodes','edges','cues'])sceneSchema.properties[key]={type:'array',items:sceneSchema.properties[key].items,maxItems:0};
-  sceneSchema.properties.narration.minLength=100;
-  const shared=`Create a beginner-friendly 60–90 second educational explainer, about 190–215 spoken words. Topic: ${JSON.stringify(topic)}. You decide the complete example, script, storyboard, positions and visual sequence. Target 190–210 spoken words TOTAL; a clear shorter script of 100–240 words is acceptable for the supported 40–90 second range. Use four or five scenes. EVERY scene narration MUST be four or five full sentences of 45–60 words (count them: scenes under 40 words are rejected, and the total must be at least 190 words). Mention the key objects by name in the first sentence of each scene. Expand with useful explanation, a worked example and a recap rather than filler. Count only narration words, not labels or JSON. Return 4–6 scenes, each with a short heading (under 45 characters), spoken narration, layout process_diagram, and empty nodes=[], edges=[], cues=[]. IDs start with a lowercase letter and contain only lowercase letters, digits and underscores. All action phrases must be exact case-sensitive substrings of their scene narration; occurrence is one-based. Choose phrases early enough to let viewers watch each action. Speak numbers and symbols as words. Keep facts accurate. No executable code or external assets. Do not use generic icons as substitutes for objects (for example a chip is not an animal).`;
+  if(!binary){
+   const illustration=sceneSchema.properties.illustration;
+   const object=illustration.properties.objects.items;
+   const connector=structuredClone(object),solid=structuredClone(object);
+   connector.properties.kind.enum=['arrow','line'];
+   connector.required=[...new Set([...connector.required,'fromId','toId'])];
+   solid.properties.kind.enum=solid.properties.kind.enum.filter((kind:string)=>!['arrow','line'].includes(kind));
+   illustration.properties.objects.items={anyOf:[connector,solid]};
+   const action=illustration.properties.actions.items;
+   const move=structuredClone(action),other=structuredClone(action);
+   move.properties.action.enum=['move'];move.required=[...new Set([...move.required,'toX','toY'])];
+   other.properties.action.enum=other.properties.action.enum.filter((kind:string)=>kind!=='move');
+   illustration.properties.actions.items={anyOf:[move,other]};
+  }
+  sceneSchema.properties.narration.minLength=200;
+  sceneSchema.properties.narration.description='Write 40 to 50 spoken words in four complete explanatory sentences for this scene. Not a one-sentence summary. Across all scenes keep 100 to 240 words.';
+  const shared=`Create a beginner-friendly 60–90 second educational explainer, about 190–215 spoken words. Topic: ${JSON.stringify(topic)}. You decide the complete example, script, storyboard, positions and visual sequence. Target 190–210 spoken words TOTAL; a clear shorter script of 100–240 words is acceptable for the supported 40–90 second range. Use four or five scenes. Use four scenes of about 45–50 words each, or five scenes of about 35–40 words each. The TOTAL must stay within 100–240 spoken words; do not multiply the per-scene count past that limit. Mention the key objects by name in the first sentence of each scene. Expand with useful explanation, a worked example and a recap rather than filler. Count only narration words, not labels or JSON. Return 4–5 scenes, each with a short heading (under 45 characters), spoken narration, layout process_diagram, and empty nodes=[], edges=[], cues=[]. IDs start with a lowercase letter and contain only lowercase letters, digits and underscores. All action phrases must be exact case-sensitive substrings of their scene narration; occurrence is one-based. Choose phrases early enough to let viewers watch each action. Speak numbers and symbols as words. Keep facts accurate. No executable code or external assets. Do not use generic icons as substitutes for objects (for example a chip is not an animal).`;
   const visual=binary?`Every scene MUST have arrayStory. Independently choose 5–9 sorted, distinct integers in 0..99 and a target PRESENT in the array requiring at least three comparisons, unless absence was explicitly requested. Keep values and target identical throughout. Author all events: show, compare, discard_left, discard_right, found, not_found, with low, high, mid, phrase, occurrence. Indices start at zero. Initial low=0, high=length-1. compare mid=floor((low+high)/2). Decisions use the SAME low/high/mid as the preceding compare. If values[mid]<target: discard_left; next low=mid+1. If greater: discard_right; next high=mid-1. If equal: found. Each compare must have its own subsequent decision at a distinct later speech phrase. Show uses current bounds and mid=-1. After found only a recap show is allowed. not_found requires low>high and mid=-1. Use introduction, a scene per comparison, and recap. Explain sorted input, zero-based indices, rounding down, and each eliminated range. Do not omit arrayStory during repair.`:
   ILLUSTRATION_PROMPT;
   const prompt=shared+' '+visual+' '+feedback;
@@ -163,7 +192,35 @@ async function planVideoForModel(topic:string,config:ProviderConfig,budget:Budge
    text=Array.isArray(parts)?parts.filter((p:any)=>!p.thought&&typeof p.text==='string').map((p:any)=>p.text).join(''):'';
   }
   if(!text)throw new Error(provider+' returned no usable plan.');
-  let candidate:unknown;try{candidate=JSON.parse(text);repairDerivedFields(candidate);const plan=validatePlan(candidate);validateScriptLength(plan);validateVisualQuality(plan);if(!plan.scenes.every(s=>s.illustration||s.arrayStory||s.motion))throw new Error('Every scene requires an illustrated or array storyboard; icon-only fallback is forbidden.');if(/binary\s+search/i.test(topic)&&!plan.scenes.every(s=>s.arrayStory))throw new Error('Binary-search output MUST contain arrayStory with values, target and events in EVERY scene. Do not omit it during repair.');return plan;}catch(error){const reason=error instanceof z.ZodError?error.issues.map(i=>{const limit=(i as {minimum?:unknown;maximum?:unknown});return `${i.path.join('.')}: ${i.code}${limit.minimum!==undefined?` (minimum ${String(limit.minimum)})`:''}${limit.maximum!==undefined?` (maximum ${String(limit.maximum)})`:''}`;}).join('; '):error instanceof Error?error.message:'Invalid JSON';const failure=new Error(`${provider} returned an invalid scene plan: ${reason.slice(0,600)}`) as Error & {candidate?:unknown};failure.candidate=candidate;throw failure;}
+  let candidate:unknown;try{candidate=JSON.parse(text);repairDerivedFields(candidate);const plan=validatePlan(candidate);validateScriptLength(plan);validateVisualQuality(plan);if(!plan.scenes.every(s=>s.illustration||s.arrayStory||s.motion))throw new Error('Every scene requires an illustrated or array storyboard; icon-only fallback is forbidden.');if(/binary\s+search/i.test(topic)&&!plan.scenes.every(s=>s.arrayStory))throw new Error('Binary-search output MUST contain arrayStory with values, target and events in EVERY scene. Do not omit it during repair.');return validatePlan(plan);}catch(error){const reason=error instanceof z.ZodError?error.issues.map(i=>{const limit=(i as {minimum?:unknown;maximum?:unknown});return `${i.path.join('.')}: ${i.code}${limit.minimum!==undefined?` (minimum ${String(limit.minimum)})`:''}${limit.maximum!==undefined?` (maximum ${String(limit.maximum)})`:''}`;}).join('; '):error instanceof Error?error.message:'Invalid JSON';const failure=new Error(`${provider} returned an invalid scene plan: ${reason.slice(0,600)}`) as Error & {candidate?:unknown};failure.candidate=candidate;throw failure;}
+}
+// Repair only the deficient script; never invent narration locally or replace the AI visuals.
+export async function expandStoryboardNarration(candidate:unknown,config:ProviderConfig,budget:Budget,signal?:AbortSignal):Promise<Plan>{
+ const source=validatePlan(candidate);
+ const schema={type:'object',properties:Object.fromEntries(source.scenes.map(s=>[s.id,{type:'string',description:'The original narration verbatim, followed by one or two explanatory sentences. Aim for 35–45 words total for this scene.'}])),required:source.scenes.map(s=>s.id),additionalProperties:false};
+ const input='Expand this educational script to 150–200 words TOTAL. Return one narration string per scene ID. Start each string with its original narration EXACTLY unchanged (including punctuation and capitalization), then append useful factual explanation, not filler. Name an existing labeled visual object in each added sentence. Do not change the story, facts, sequence or visual objects. '+JSON.stringify(source.scenes.map(s=>({id:s.id,narration:s.narration,objects:s.illustration?.objects.map(o=>({id:o.id,label:o.label,kind:o.kind}))})));
+ if(config.storyboardProvider==='nvidia')throw Error('Focused narration repair requires Gemini');
+ let text:string;
+ if(config.geminiApi==='interactions'){
+  const data=await request((config.geminiBase??'https://generativelanguage.googleapis.com/v1beta').replace(/\/$/,'')+'/interactions',{'x-goog-api-key':config.geminiKey},{model:budget.selectedGeminiModel??config.geminiModel,input,store:false,stream:false,generation_config:{temperature:0.2,max_output_tokens:4096},response_format:{type:'text',mime_type:'application/json',schema}},'Gemini',budget,'gemini',config.timeoutMs??90000,signal);
+  text=interactionText(data);
+ }else{
+  const model=budget.selectedGeminiModel??config.geminiModel;
+  const data=await request(`${config.geminiBase??'https://generativelanguage.googleapis.com/v1beta'}/models/${encodeURIComponent(model)}:generateContent`,{'x-goog-api-key':config.geminiKey},{contents:[{role:'user',parts:[{text:input}]}],generationConfig:{temperature:0.2,responseMimeType:'application/json',responseJsonSchema:schema}},'Gemini',budget,'gemini',config.timeoutMs??90000,signal);
+  text=data.candidates?.[0]?.content?.parts?.filter((p:any)=>!p.thought&&typeof p.text==='string').map((p:any)=>p.text).join('')??'';
+ }
+ const expanded=JSON.parse(text);
+ const plan={...source,scenes:source.scenes.map(s=>{
+  const narration=expanded[s.id];
+  if(typeof narration!=='string')throw Error('Narration repair must supply every scene narration.');
+  return {...s,narration};
+ })};
+ try{
+  repairIllustrationDraft(plan);
+  const result=validatePlan(plan);validateScriptLength(result);validateVisualQuality(result);
+  return validatePlan(result);
+ }catch(error){const failure=error as Error & {candidate?:unknown};failure.candidate=plan;throw failure;}
+
 }
 export function validateScriptLength(plan:Plan){
  const words=scriptFor(plan).trim().split(/\s+/).length;

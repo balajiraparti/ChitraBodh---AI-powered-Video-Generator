@@ -35,7 +35,7 @@ export function validatePlan(input:unknown):Plan {
   if(new Set(plan.scenes.map(s=>s.id)).size!==plan.scenes.length) throw new Error('Scene IDs must be unique.');
   for(const scene of plan.scenes) {
     if([scene.arrayStory,scene.illustration,scene.motion].filter(Boolean).length>1)throw new Error('Use only one scene visual engine.');
-    if(scene.illustration){validateIllustration(scene.illustration);for(const action of scene.illustration.actions)findOccurrence(scene.narration,action.phrase,action.occurrence);}
+    if(scene.illustration){try{validateIllustration(scene.illustration);for(const action of scene.illustration.actions)findOccurrence(scene.narration,action.phrase,action.occurrence);}catch(error){throw new Error(`Scene "${scene.id}": ${error instanceof Error?error.message:'Invalid illustration'}`);}}
     if(scene.arrayStory){
       if(scene.motion)throw new Error('Choose one visual scene type.');
       let prior=-1;for(const event of scene.arrayStory.events){const at=findOccurrence(scene.narration,event.phrase,event.occurrence);if(at<=prior)throw new Error('Array events must follow narration order at distinct phrases.');prior=at;}

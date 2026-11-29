@@ -16,6 +16,14 @@ test('Interactions uses JSON schema, no server storage and existing validation',
   const budget=new Budget();const plan=await planVideo('water cycle',config,budget);
   assert.equal(plan.title,demoPlan.title);assert.equal(url,'/v1beta/interactions');assert.equal(key,'test');assert.match(body.system_instruction,/60–90 seconds/);assert.match(body.system_instruction,/40–90 seconds/);assert.equal(body.store,false);assert.equal(body.stream,false);
   assert.equal(body.response_format.type,'text');assert.equal(body.response_format.mime_type,'application/json');assert.ok(body.response_format.schema.properties.scenes.items.required.includes('illustration'));assert.equal(budget.calls.gemini,1);assert.equal(budget.calls.nvidia,0);
+  const visuals=body.response_format.schema.properties.scenes.items.properties.illustration;
+  const [connector,solid]=visuals.properties.objects.items.anyOf;
+  assert.ok(connector.required.includes('fromId')&&connector.required.includes('toId'));
+  assert.deepEqual(connector.properties.kind.enum,['arrow','line']);
+  assert.ok(!solid.properties.kind.enum.includes('arrow'));
+  const [move,other]=visuals.properties.actions.items.anyOf;
+  assert.ok(move.required.includes('toX')&&move.required.includes('toY'));
+  assert.ok(!other.properties.action.enum.includes('move'));
   invalid=true;await assert.rejects(()=>planVideo('water cycle',config,new Budget()),/invalid scene plan/);
  }finally{server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));}
 });

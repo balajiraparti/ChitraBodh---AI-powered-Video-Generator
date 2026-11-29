@@ -26,7 +26,7 @@ export function validateIllustration(scene:Illustration){
   // Connectors attached with fromId are positioned from their objects, so their own box is irrelevant.
   if(!(connector&&object.fromId)&&(object.x-object.width/2<0||object.x+object.width/2>900||object.y-object.height/2<0||object.y+object.height/2>740))throw new Error(`Illustration object ${object.id} extends outside the 900 by 740 canvas.`);
   if(connector){
-   if(!object.toId||!ids.has(object.toId)||object.toId===object.id)throw new Error('Connector needs a valid destination object toId.');
+   if(!object.toId||!ids.has(object.toId)||object.toId===object.id)throw new Error(`Connector ${object.id} needs a destination toId naming an existing non-connector object. Available objects: ${scene.objects.filter(o=>!isConnectorKind(o.kind)).map(o=>o.id).join(', ')}.`);
    if(connectors.has(object.toId))throw new Error('Connector destination must be an object, not another connector.');
    if(object.kind==='line'&&!object.fromId)throw new Error('A line needs fromId and toId.');
    if(object.fromId!==undefined&&(!ids.has(object.fromId)||object.fromId===object.id||object.fromId===object.toId||connectors.has(object.fromId)))throw new Error('Connector fromId must reference a different, existing object.');

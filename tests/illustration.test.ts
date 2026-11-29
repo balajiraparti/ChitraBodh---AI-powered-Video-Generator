@@ -22,3 +22,16 @@ test('AI movement starts at its speech cue and reaches the requested destination
  assert.equal(objectPose(object,actions,8).x,200);
  assert.equal(objectPose(object,actions,8).y,300);
 });
+import {repairIllustrationDraft} from '../src/providers';
+test('draft normalization fixes case-only cues and light-canvas contrast without guessing missing phrases',()=>{
+ const illustration=sample();illustration.objects[0].color='white';
+ const draft={scenes:[{narration:'Carbon Moves Into Plants.',illustration}]};
+ repairIllustrationDraft(draft);
+ assert.equal(illustration.objects[0].color,'gray');
+ assert.equal(illustration.actions[0].phrase,'Moves Into Plants');
+ illustration.actions[0].phrase='unrelated words';repairIllustrationDraft(draft);
+ assert.equal(illustration.actions[0].phrase,'unrelated words');
+ const night=sample();night.background='night';night.objects[0].color='white';
+ repairIllustrationDraft({scenes:[{narration:'Carbon moves into plants.',illustration:night}]});
+ assert.equal(night.objects[0].color,'white');
+});
