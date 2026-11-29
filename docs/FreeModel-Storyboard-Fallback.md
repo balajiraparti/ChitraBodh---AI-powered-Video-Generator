@@ -35,3 +35,5 @@ Deploy the dashboard and workers from the same checkpoint. Adding a Vercel envir
 ## Verification
 
 Authenticated model listing and a basic JSON chat request passed (HTTP 200). Mock HTTP regressions cover Gemini 503/invalid-output fallback, credential isolation, disabled routing, authentication failures, cancellation, truncated/invalid output, token exhaustion and the shared request cap. Full suite: 93 passed, 11 opt-in skipped. TypeScript and production build passed. See PROJECT_STATUS.md for live storyboard results and deployment status.
+
+Live `gpt-6.2-astra` storyboard checks passed: binary search in one call (five scenes, 83.08s estimate) and illustrated water cycle in two calls (four scenes, 80.38s estimate). These are structured-plan validation results; browser visual QA, narration/rendering and production deployment are separate.
