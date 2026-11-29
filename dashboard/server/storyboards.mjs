@@ -16,7 +16,7 @@ export async function readStoryboard(store,ownerId,id){
  await recoverExpiredStoryboards(store,ownerId);
  const head=await store.storyboardHeads.findOne({_id:id,ownerId});
  if(!head)return fail(404,'STORYBOARD_NOT_FOUND');
- if(head.expiresAt<=new Date())return fail(410,'STORYBOARD_EXPIRED');
+ if(head.plan&&head.expiresAt<=new Date())return fail(410,'STORYBOARD_EXPIRED');
  const project=await store.projects.findOne({_id:head.projectId,ownerId});
  if(!project)return fail(404,'PROJECT_NOT_FOUND');
  const operation=head.operationId?await store.storyboardOperations.findOne({_id:head.operationId,ownerId}):null;
@@ -56,8 +56,10 @@ export async function storyboardCommand(store,ownerId,id,action,key,body){
    if(head?.pendingCandidateId&&head.expiresAt>now)return fail(409,'RESOLVE_CHANGES_FIRST');
    const busy=await store.storyboardOperations.findOne({ownerId,active:true},opts);
    if(busy)return {status:409,error:'STORYBOARD_BUSY',data:{storyboardId:busy.boardId}};
+   const worker=await store.workerSlots.findOne({_id:'storyboard-health',heartbeatAt:{$gt:new Date(+now-45000)}},opts);
+   if(!worker)return fail(503,'STORYBOARD_WORKER_UNAVAILABLE');
    if(args.sceneId&&!head.plan.scenes.some(s=>s.id===args.sceneId))return fail(422,'SCENE_NOT_FOUND');
-   const opId=randomUUID(),baseRevision=(head?.revision||0),expiresAt=action==='start'?(head?.plan&&head.expiresAt>now?head.expiresAt:new Date(+now+300000)):head.expiresAt;
+   const opId=randomUUID(),baseRevision=(head?.revision||0),expiresAt=action==='start'?(head?.plan&&head.expiresAt>now?head.expiresAt:new Date(+now+TWO_HOURS)):head.expiresAt;
    const op={_id:opId,ownerId,projectId:id,boardId:id,baseRevision,projectRevision:project.revision,action,args,boardExpiresAt:head?.plan&&head.expiresAt>now?head.expiresAt:null,sourcePlan:action==='edit'?head.plan:null,topic:project.topic,expiresAt:new Date(+now+TWO_HOURS),state:'queued',active:true,fence:0,attempts:0,createdAt:now,deadline:new Date(+now+300000),leaseUntil:new Date(0)};
    await store.storyboardOperations.insertOne(op,opts);
    if(action==='start')await store.storyboardHeads.updateOne({_id:id},{$set:{ownerId,projectId:id,projectRevision:project.revision,revision:baseRevision,topic:project.topic,settings:{voiceCatalogId:project.voiceCatalogId,captions:project.captions},state:'planning',plan:null,planHash:null,operationId:opId,pendingCandidateId:null,expiresAt}}, {...opts,upsert:true});
@@ -128,7 +130,11 @@ export async function processStoryboard(store,infer){
   const plan=checkedStoryboard(await infer(op,controller.signal,reserveCall));
   const candidate=op.action==='edit'?scopeCandidate(op.sourcePlan,plan,op.args.scope==='scene'?op.args.sceneId:undefined,op.args.narration):plan;
   controller.signal.throwIfAborted();await settle(store,op,candidate);
- }catch{await settle(store,op,null,'Could not prepare these scenes. Your saved plan is unchanged. Try again.');}
+ }catch(error){
+ const {safeDiagnostic,validationCategory}=await import('../../scripts/generation-diagnostics.mjs');
+ console.error(JSON.stringify({event:'storyboard_failed',operationId:op._id,...safeDiagnostic(error,'Planning scenes'),category:validationCategory(error)}));
+ await settle(store,op,null,'Could not prepare these scenes. Your saved plan is unchanged. Try again.');
+ }
  finally{clearInterval(timer);clearTimeout(timeout);await pulse;}
  return true;
 }
@@ -140,7 +146,8 @@ async function settle(store,op,plan,error){
   const current=await store.storyboardOperations.findOne(filter,opts);if(!current)return;
   const head=await store.storyboardHeads.findOne({_id:op.boardId,ownerId:op.ownerId,operationId:op._id},opts);
   const project=await store.projects.findOne({_id:op.projectId,ownerId:op.ownerId,status:'draft',revision:op.projectRevision},opts);
-  if(!head||!project||head.revision!==op.baseRevision||head.expiresAt<=now||op.deadline<=now){plan=null;error='The saved idea changed or this storyboard expired. Reopen your idea.';}
+  if(!head||!project||head.revision!==op.baseRevision||(head.plan&&head.expiresAt<=now)){plan=null;error='The saved idea changed or this storyboard expired. Reopen your idea.';}
+  if(plan&&op.deadline<=now){plan=null;error='Planning timed out. Your saved idea is safe; try again.';}
   const expiresAt=plan&&op.action==='start'?(op.boardExpiresAt||new Date(+now+TWO_HOURS)):head?.expiresAt||new Date(+now+TWO_HOURS);
   const done={active:false,state:plan?'succeeded':'failed',safeError:error??null,expiresAt};
   if(plan&&op.action==='edit'){done.plan=plan;done.candidateState='pending';}

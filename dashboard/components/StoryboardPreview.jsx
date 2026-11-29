@@ -1,7 +1,7 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {ExplainerFrame} from '../../src/video/Explainer';
 import {storyboardEstimate} from '../../src/storyboard-preview';
-export default function StoryboardPreview({plan,sceneIndex=0,captions=true,still}){
+export default function StoryboardPreview({plan,sceneIndex=0,captions=false,still}){
  const timeline=useMemo(()=>storyboardEstimate(plan),[plan]);
  const segment=timeline.scenes[Math.min(sceneIndex,timeline.scenes.length-1)];
  const [position,setPosition]=useState(.4),[playing,setPlaying]=useState(false),[width,setWidth]=useState(240);

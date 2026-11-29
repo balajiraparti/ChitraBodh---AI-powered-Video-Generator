@@ -1,6 +1,6 @@
 # ChitraBodh project status
 
-Updated 28 November 2026. Use this file to choose the next feature and record what ships. The first dashboard milestone ends when a newly registered creator can sign in, enter a topic, and download their narrated vertical video without using a terminal.
+Updated 29 November 2026. Use this file to choose the next feature and record what ships. The first dashboard milestone ends when a newly registered creator can sign in, enter a topic, and download their narrated vertical video without using a terminal.
 
 ## Current baseline
 
@@ -196,3 +196,14 @@ Recovered one expired request for the affected account in Atlas; zero active req
 Checks: extended Atlas lifecycle passed all three tests, including stale queued recovery without worker execution, owned busy recovery metadata, retry admission, cancellation/fencing and approved-plan preservation. TypeScript passed. Production build initially hit sandbox EPERM; unrestricted verification follows. No real video/post generated. Next: retry Preview storyboard from the saved idea, deploy the recovery UI/API and configure an always-running cloud worker before production sign-off.
 
 Final recovery checks: production build passed outside the sandbox; six rendered-page regression checks passed. The live expired-record repair and running local worker are verified; the new recovery UI/API still requires production promotion.
+
+
+### 29 November — F19 reopened: unavailable planner and misleading expiry
+
+- Affected approved account had an active queued operation with **zero attempts**; no local storyboard worker was running. Checked-in Vercel daemon instance counts remain zero. Started the local storyboard worker for temporary testing; this is not durable production hosting.
+- Added MongoDB worker heartbeat and admission check (`STORYBOARD_WORKER_UNAVAILABLE`, HTTP 503) so new requests are not accepted when no planning worker has reported in 45 seconds. Ownership, approval and provider budget controls remain.
+- Separated the five-minute operation deadline from the two-hour preview record retention. Failed planning without a plan now exposes retry recovery instead of falsely claiming a generated preview expired. Existing ready plans retain their original deadline.
+- Scene previews now always disable caption overlays and remain silent. Draft narrator/caption settings still apply only to final video generation; narration text remains editable for that final video.
+- Extracted reusable storyboard inference, supplied failed candidate context for AI repair within the existing four-provider-call cap, and added redacted worker diagnostics (category/status, no provider payload or credentials).
+- Verification: six targeted checks passed including isolated Atlas admission, timeout recovery, ownership, edits, cancellation, fencing, fixed expiry and approved snapshots; TypeScript passed. Production build passed. Live Gemini scene-only probes did **not** pass: invalid scene schema/missing movement, intermittent 503, and repair budget exhaustion. No voiceover, MP4 or Instagram post was generated.
+- Remaining: live AI scene generation/edit/apply/browser sign-off, deployment of this checkpoint and an always-on planning worker. F19 is **not signed off**. Local worker availability alone does not fix production deployment or guarantee provider output validity.

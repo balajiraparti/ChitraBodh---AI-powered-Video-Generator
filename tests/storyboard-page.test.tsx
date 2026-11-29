@@ -18,3 +18,8 @@ test('planning, candidate review and expiry expose safe recovery instead of fals
  const candidate=render({...saved(),candidate:demoPlan,candidateId:'candidate'});assert.match(candidate,/Apply changes/);assert.match(candidate,/Discard changes/);assert.doesNotMatch(candidate,/>Generate video/);
  const expired=render({...saved(),expiresAt:new Date(0).toISOString()});assert.match(expired,/preview expired/);assert.match(expired,/Return to saved idea/);assert.doesNotMatch(expired,/<svg|Generate video/);
 });
+
+test('failed planning has recovery instead of a false preview expiry',()=>{
+ const html=render({...saved(),plan:null,state:'failed',expiresAt:new Date(0).toISOString(),operation:{state:'failed',error:'Planning timed out'}});
+ assert.match(html,/Return to idea and retry/);assert.doesNotMatch(html,/Your storyboard preview expired/);
+});

@@ -27,12 +27,14 @@ test('single-scene edit cannot modify other scenes and exact narration is enforc
 test('Atlas storyboard lifecycle: replay, isolation, candidates, fencing, fixed expiry and approved snapshot',{skip:process.env.TEST_STORYBOARD_ATLAS!=='1'},async()=>{
  config({path:'dashboard/.env.local',quiet:true});
  const store=await database(),owner=randomUUID(),id=randomUUID(),now=new Date();
- const call=(action:string,args:any,key=randomUUID())=>storyboardCommand(store,owner,id,action,key,args);
+ const testStore={...store,workerSlots:{findOne:async()=>({heartbeatAt:new Date()})}};
+ const call=(action:string,args:any,key=randomUUID())=>storyboardCommand(testStore,owner,id,action,key,args);
  const read=()=>readStoryboard(store,owner,id);
  const clearRate=()=>store.db.collection('auth_limits').deleteOne({_id:createHash('sha256').update('storyboard:'+owner).digest('hex')});
  try{
   await store.db.collection('user').insertOne({_id:owner,email:`${owner}@example.invalid`,brainstormApproved:true});
   await store.projects.insertOne({_id:id,ownerId:owner,status:'draft',topic:'Water cycle',voiceCatalogId:'adam',captions:true,revision:1,createdAt:now});
+  assert.equal((await storyboardCommand({...testStore,workerSlots:{findOne:async()=>null}},owner,id,'start',randomUUID(),{expectedProjectRevision:1})).error,'STORYBOARD_WORKER_UNAVAILABLE');
   const key=randomUUID(),[a,b]=await Promise.all([call('start',{expectedProjectRevision:1},key),call('start',{expectedProjectRevision:1},key)]);
   assert.equal(a.status,202);assert.deepEqual(a,b);assert.equal(await store.storyboardOperations.countDocuments({ownerId:owner}),1);
   assert.equal((await call('start',{expectedProjectRevision:2},key)).error,'KEY_REUSED');
@@ -40,6 +42,8 @@ test('Atlas storyboard lifecycle: replay, isolation, candidates, fencing, fixed 
   assert.equal((await storyboardCommand(store,'foreign',id,'cancel',randomUUID(),{operationId:a.data.operationId})).status,404);
   const busy=await call('start',{expectedProjectRevision:1});assert.equal(busy.error,'STORYBOARD_BUSY');assert.equal(busy.data.storyboardId,id);
   await store.storyboardOperations.updateOne({_id:a.data.operationId},{$set:{deadline:new Date(0)}});
+  await store.storyboardHeads.updateOne({_id:id},{$set:{expiresAt:new Date(0)}});
+  const failed=(await read()).data;assert.equal(failed.state,'failed');assert.match(failed.operation.error,/timed out/);
   await clearRate();
   const replacement=await call('start',{expectedProjectRevision:1});assert.equal(replacement.status,202);
   assert.equal((await store.storyboardOperations.findOne({_id:a.data.operationId})).active,false);

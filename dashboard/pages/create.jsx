@@ -53,7 +53,7 @@ function Editor({initial,seed,voices,activeJobId}) {
       if(r.status<500)generation.current=null;
       const code=data.error?.code;
       if(code==='STORYBOARD_BUSY')setBusyBoard(data.recovery?.storyboardId??null);
-      const messages={STORYBOARD_BUSY:'A storyboard request is already queued or running. Open it to check progress or cancel it. Your current draft is saved.',DRAFT_CHANGED:'This draft was updated in another tab. Copy any unsaved text, then reopen the latest saved draft.',RESOLVE_CHANGES_FIRST:'Review the pending storyboard changes before starting again.',ACCOUNT_APPROVAL_REQUIRED:'Your account needs administrator approval to use AI planning.'};
+      const messages={STORYBOARD_BUSY:'A storyboard request is already queued or running. Open it to check progress or cancel it. Your current draft is saved.',DRAFT_CHANGED:'This draft was updated in another tab. Copy any unsaved text, then reopen the latest saved draft.',RESOLVE_CHANGES_FIRST:'Review the pending storyboard changes before starting again.',STORYBOARD_WORKER_UNAVAILABLE:'Scene planning is temporarily offline. Your idea is saved. Please try again when the planning service is available.',ACCOUNT_APPROVAL_REQUIRED:'Your account needs administrator approval to use AI planning.'};
       if(code==='RESOLVE_CHANGES_FIRST')setBusyBoard(saved.id);
       setMessage(messages[code]??(r.status===429?'Wait a minute before asking AI again.':'Could not prepare the storyboard. Your idea is saved; try again.'));
     }catch{setMessage('Could not confirm the request. Your idea is safe. Try again.');}finally{setPending(null);}

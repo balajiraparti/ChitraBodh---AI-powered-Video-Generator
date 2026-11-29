@@ -274,3 +274,8 @@ GET /api/v1/publications?filter=scheduled supplies the owner-wide paginated mana
 
 
 F19 recovery correction (28 November): reads and start/edit admission settle only the requesting owner's deadline-expired active operations even if the worker is offline. STORYBOARD_BUSY returns recovery.storyboardId for the owned blocking board, allowing progress/cancellation navigation. Other conflicts retain distinct codes; no draft is deleted or silently overwritten. One active AI planning operation per owner remains independent of the number of saved drafts.
+
+
+#### Storyboard planning availability (29 November 2026)
+
+Start/edit admission requires a planning worker heartbeat within 45 seconds. Missing heartbeat returns HTTP 503 with `error.code: STORYBOARD_WORKER_UNAVAILABLE`; no operation is inserted and the saved draft remains intact. A queued operation has a five-minute execution deadline independent of preview retention. Failed initial planning returns a recoverable failed state, not a ready-preview expiry. Scene preview rendering is silent and caption-free; final-generation settings remain unchanged.
