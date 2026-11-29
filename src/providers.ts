@@ -85,7 +85,7 @@ function validateVisualQuality(plan:Plan){
  }
 }
 
-export type ProviderConfig={storyboardProvider?:'gemini'|'nvidia';nvidiaKey?:string;nvidiaModel?:string;nvidiaBase?:string;geminiKey:string;geminiApi?:'interactions'|'generate_content';geminiModel:string;geminiFallbackModels?:string[];elevenKey:string;elevenFallbackKeys?:string[];voiceId:string;voiceModel:string;geminiBase?:string;elevenBase?:string;timeoutMs?:number};
+export type ProviderConfig={storyboardProvider?:'gemini'|'nvidia'|'freemodel';freemodelKey?:string;freemodelModel?:string;freemodelBase?:string;freemodelFallback?:boolean;nvidiaKey?:string;nvidiaModel?:string;nvidiaBase?:string;geminiKey:string;geminiApi?:'interactions'|'generate_content';geminiModel:string;geminiFallbackModels?:string[];elevenKey:string;elevenFallbackKeys?:string[];voiceId:string;voiceModel:string;geminiBase?:string;elevenBase?:string;timeoutMs?:number};
 export class ProviderError extends Error {
  code?:string;
  constructor(public provider:string,public status:number){
@@ -94,17 +94,19 @@ export class ProviderError extends Error {
  }
 }
 export class Budget {
-  calls={gemini:0,nvidia:0,elevenlabs:0};
+  calls={gemini:0,nvidia:0,freemodel:0,elevenlabs:0};
+  usingFreeModel=false;
+  get planningCalls(){return this.calls.gemini+this.calls.nvidia+this.calls.freemodel;}
   unavailableGeminiModels=new Set<string>();
   selectedGeminiModel?:string;
   repairGeminiModel?:string;
   exhaustedElevenKeys=new Set<string>();
   constructor(private onChange:(counts:Budget['calls'])=>Promise<void>=async()=>{}){}
-  async take(name:keyof Budget['calls']) {const limit=name==='elevenlabs'?3:4;const used=name==='elevenlabs'?this.calls.elevenlabs:this.calls.gemini+this.calls.nvidia;if(used>=limit)throw new Error(`${name} request budget exhausted.`);this.calls[name]++;await this.onChange({...this.calls});}
+  async take(name:keyof Budget['calls']) {const limit=name==='elevenlabs'?3:4;const used=name==='elevenlabs'?this.calls.elevenlabs:this.planningCalls;if(used>=limit)throw new Error(`${name} request budget exhausted.`);this.calls[name]++;await this.onChange({...this.calls});}
 }
 async function request(url:string,headers:Record<string,string>,body:unknown,provider:string,budget:Budget,name:keyof Budget['calls'],timeoutMs:number,signal?:AbortSignal):Promise<any> {
   await budget.take(name);
-  const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body),signal:AbortSignal.any([AbortSignal.timeout(timeoutMs),...(signal?[signal]:[])])});
+  const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.any([AbortSignal.timeout(timeoutMs),...(signal?[signal]:[])])});
   if(!response.ok){
     // Only expose the provider's bounded diagnostic, never raw response bodies or keys.
     const payload=await response.json().catch(()=>null) as any;
@@ -121,10 +123,27 @@ async function request(url:string,headers:Record<string,string>,body:unknown,pro
   try{return JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{throw new Error('Provider returned invalid JSON.');}
 }
 export async function planVideo(topic:string,config:ProviderConfig,budget:Budget,feedback='',signal?:AbortSignal):Promise<Plan> {
+ const useFallback=config.storyboardProvider!=='nvidia'&&!!config.freemodelKey&&config.freemodelFallback!==false;
+ if(config.storyboardProvider==='freemodel'||budget.usingFreeModel){
+  if(!config.freemodelKey)throw Error('Set FREEMODEL_API_KEY in .env.');
+  return planVideoForModel(topic,{...config,storyboardProvider:'freemodel'},budget,feedback,signal);
+ }
+ try{return await planGeminiOrNvidia(topic,config,budget,feedback,signal,useFallback);}
+ catch(error){
+  const eligible=error instanceof ProviderError&&[404,429,500,502,503,504].includes(error.status)||error instanceof Error&&(error.name==='TimeoutError'||/invalid scene plan|no usable plan|incomplete interaction|invalid JSON/.test(error.message));
+  if(!useFallback||signal?.aborted||!eligible||budget.planningCalls>=4)throw error;
+  budget.usingFreeModel=true;
+  const failed=error as Error & {candidate?:unknown};
+  const repair=failed.candidate?' Repair the invalid candidate: '+failed.message+' Candidate: '+JSON.stringify(failed.candidate):'';
+  return planVideoForModel(topic,{...config,storyboardProvider:'freemodel'},budget,feedback+repair,signal);
+ }
+}
+async function planGeminiOrNvidia(topic:string,config:ProviderConfig,budget:Budget,feedback:string,signal?:AbortSignal,reserveFallback=false):Promise<Plan>{
  if(config.storyboardProvider==='nvidia'){if(!config.nvidiaKey||!config.nvidiaModel)throw new Error('Set NVIDIA_API_KEY and NVIDIA_MODEL in .env.');return planVideoForModel(topic,config,budget,feedback,signal);}
  const models=[...new Set([budget.repairGeminiModel,config.geminiModel,...(config.geminiFallbackModels??[])].filter((m):m is string=>!!m))];
  let lastError:unknown;
  for(const model of models){
+  if(reserveFallback&&budget.planningCalls>=2)break;
   if(budget.unavailableGeminiModels.has(model))continue;
   if(signal?.aborted)throw signal.reason;
   budget.selectedGeminiModel=model;
@@ -172,9 +191,15 @@ async function planVideoForModel(topic:string,config:ProviderConfig,budget:Budge
   const visual=binary?`Every scene MUST have arrayStory. Independently choose 5–9 sorted, distinct integers in 0..99 and a target PRESENT in the array requiring at least three comparisons, unless absence was explicitly requested. Keep values and target identical throughout. Author all events: show, compare, discard_left, discard_right, found, not_found, with low, high, mid, phrase, occurrence. Indices start at zero. Initial low=0, high=length-1. compare mid=floor((low+high)/2). Decisions use the SAME low/high/mid as the preceding compare. If values[mid]<target: discard_left; next low=mid+1. If greater: discard_right; next high=mid-1. If equal: found. Each compare must have its own subsequent decision at a distinct later speech phrase. Show uses current bounds and mid=-1. After found only a recap show is allowed. not_found requires low>high and mid=-1. Use introduction, a scene per comparison, and recap. Explain sorted input, zero-based indices, rounding down, and each eliminated range. Do not omit arrayStory during repair.`:
   ILLUSTRATION_PROMPT;
   const prompt=shared+' '+visual+' '+feedback;
-  const provider=config.storyboardProvider==='nvidia'?'NVIDIA':'Gemini';
+  const provider=config.storyboardProvider==='nvidia'?'NVIDIA':config.storyboardProvider==='freemodel'?'FreeModel':'Gemini';
   let text:string;
-  if(provider==='NVIDIA'){
+  if(provider==='FreeModel'){
+   const data=await request((config.freemodelBase??'https://freemodel.in/v1').replace(/\/$/,'')+'/chat/completions',{'Authorization':'Bearer '+config.freemodelKey},
+    {model:config.freemodelModel??'gpt-6.2-astra',messages:[{role:'system',content:SCRIPT_SYSTEM_INSTRUCTION},{role:'user',content:prompt+' Return ONLY a JSON object matching this schema: '+JSON.stringify(schema)}],temperature:0.2,max_tokens:16384,stream:false,response_format:{type:'json_object'}},'FreeModel',budget,'freemodel',config.timeoutMs??90000,signal);
+   const choice=data.choices?.[0];
+   if(choice?.finish_reason!=='stop')throw new Error('FreeModel returned an incomplete scene plan.');
+   text=typeof choice?.message?.content==='string'?choice.message.content:'';
+  }else if(provider==='NVIDIA'){
    const data=await request((config.nvidiaBase??'https://integrate.api.nvidia.com/v1').replace(/\/$/,'')+'/chat/completions',{'Authorization':'Bearer '+config.nvidiaKey},
     {model:config.nvidiaModel,messages:[{role:'system',content:SCRIPT_SYSTEM_INSTRUCTION},{role:'user',content:prompt}],temperature:0.2,max_tokens:16384,reasoning_effort:'none',stream:false,response_format:{type:'json_schema',json_schema:{name:'video_storyboard',schema}}},
     'NVIDIA',budget,'nvidia',config.timeoutMs??120000,signal);

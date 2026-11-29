@@ -12,10 +12,15 @@ export const failureMessages = {
   GEMINI_401:'The storyboard provider rejected its credentials.',
   GEMINI_403:'The storyboard provider denied access.',
   GEMINI_404:'The configured storyboard model is unavailable.',
+  FREEMODEL_402:'The fallback provider token allowance is exhausted.',
+  FREEMODEL_429:'The fallback provider rate limit was reached.',
+  FREEMODEL_503:'The fallback provider is temporarily unavailable.',
+  FREEMODEL_401:'The fallback provider rejected its key.',
+  FREEMODEL_403:'The fallback provider denied access.',
   GENERATION_FAILED:'We could not finish this video. Your idea is saved.'
 };
 export function safeDiagnostic(error, stage) {
-  const provider = ['Gemini','ElevenLabs','NVIDIA'].includes(error?.provider) ? error.provider : undefined;
+  const provider = ['Gemini','ElevenLabs','NVIDIA','FreeModel'].includes(error?.provider) ? error.provider : undefined;
   const status = Number.isInteger(error?.status) && error.status>=400 && error.status<=599 ? error.status : undefined;
   const candidate = provider && status ? provider.toUpperCase()+'_'+status : error?.code;
   const code = Object.hasOwn(failureMessages,candidate) ? candidate : 'GENERATION_FAILED';

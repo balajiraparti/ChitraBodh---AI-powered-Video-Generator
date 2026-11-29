@@ -8,7 +8,7 @@ import {demoPlan,fixtureAlignment} from '../src/fixtures';
 test('current local keys override stale process keys and preserve backup order',()=>{
  assert.deepEqual(resolveCredentials({GEMINI_API_KEY:'stale',ELEVENLABS_API_KEY:'stale-voice'},
  {GEMINI_API_KEY:'current',ELEVEN_LABS_API_KEY:'original',ELEVEN_LABS_BACKUP_API_KEY:'backup',ELEVEN_LABS_BACKUP_API_KEY_NEW:'new'}),
- {geminiKey:'current',nvidiaKey:'',elevenKey:'original',elevenFallbackKeys:['backup','new']});
+ {geminiKey:'current',freemodelKey:'',nvidiaKey:'',elevenKey:'original',elevenFallbackKeys:['backup','new']});
 });
 test('503 explains service unavailability rather than incorrect credentials',()=>{
  const error=new ProviderError('Gemini',503);assert.match(error.message,/temporarily unavailable/);assert.doesNotMatch(error.message,/credentials|quota|voice/);

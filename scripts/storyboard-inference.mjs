@@ -10,10 +10,10 @@ export const inferStoryboard=async(op,signal,reserveCall)=>{
     const plan=await planVideo(op.topic,settings,budget,'Create a complete storyboard for review, with explanatory motion in every scene. Target 60–90 seconds, accepting 40–90 seconds. For edits, return the complete plan, preserve all unrequested content and scene IDs, and preserve exactNarration verbatim while repairing animation cue phrases. '+context+'\n'+repair,signal);
     return op.action==='edit'?scopeCandidate(op.sourcePlan,plan,op.args.scope==='scene'?op.args.sceneId:undefined,op.args.narration):checkedStoryboard(plan);
    }catch(e){
-    if(!signal.aborted&&op.action==='start'&&settings.storyboardProvider==='gemini'&&e.candidate&&Number(e.message.match(/Narration has (\d+) words/)?.[1])<100&&budget.calls.gemini+budget.calls.nvidia<4){
+    if(!signal.aborted&&op.action==='start'&&settings.storyboardProvider==='gemini'&&!budget.usingFreeModel&&e.candidate&&Number(e.message.match(/Narration has (\d+) words/)?.[1])<100&&budget.planningCalls<4){
      try{return checkedStoryboard(await expandStoryboardNarration(e.candidate,settings,budget,signal));}
      catch(repairError){if(signal.aborted)throw repairError;if(!repairError.candidate)repairError.candidate=e.candidate;e=repairError;}
     }
-    if(signal.aborted||attempt===3||budget.calls.gemini+budget.calls.nvidia>=4)throw e;repair='Repair validation: '+String(e.message).slice(0,1200)+'. Correct the previous candidate while preserving valid content: '+JSON.stringify(e.candidate??null);}
+    if(signal.aborted||attempt===3||budget.planningCalls>=4)throw e;repair='Repair validation: '+String(e.message).slice(0,1200)+'. Correct the previous candidate while preserving valid content: '+JSON.stringify(e.candidate??null);}
   }
 };

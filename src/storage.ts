@@ -5,7 +5,7 @@ import {randomUUID} from 'node:crypto';
 export const RUNS=path.resolve(process.env.CHITRABODH_RUNS_DIR||'.local-runs');
 export const RETENTION_MS=2*60*60*1000;
 export const JOB_LIMIT_MS=20*60*1000;
-export type Manifest={id:string;mode:'demo'|'live';state:string;createdAt:number;readyAt?:number;expiresAt:number;calls?:{gemini:number;nvidia?:number;elevenlabs:number};duration?:number;error?:string;captions:boolean};
+export type Manifest={id:string;mode:'demo'|'live';state:string;createdAt:number;readyAt?:number;expiresAt:number;calls?:{gemini:number;nvidia?:number;freemodel?:number;elevenlabs:number};duration?:number;error?:string;captions:boolean};
 export function runPath(id:string){if(!/^[0-9a-f-]{36}$/.test(id))throw new Error('Invalid run ID.');return path.join(RUNS,id);}
 export async function saveManifest(manifest:Manifest) {const dest=path.join(runPath(manifest.id),'manifest.json');const temp=dest+'.'+randomUUID()+'.tmp';await writeFile(temp,JSON.stringify(manifest,null,2));for(let attempt=0;;attempt++){try{await rename(temp,dest);return;}catch(error){const code=String((error as {code?:string}).code);if(attempt>=5||!['EPERM','EBUSY','EACCES'].includes(code))throw error;await new Promise(resolve=>setTimeout(resolve,40*(attempt+1)));}}}
 export async function readManifest(id:string):Promise<Manifest>{return JSON.parse(await readFile(path.join(runPath(id),'manifest.json'),'utf8'));}

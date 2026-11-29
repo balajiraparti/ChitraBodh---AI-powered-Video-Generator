@@ -15,12 +15,13 @@ import {validationCategory} from '../scripts/generation-diagnostics.mjs';
 
 export function configuration(voice?:string,requireVoice=true):ProviderConfig{
  const storyboardProvider=process.env.AI_PROVIDER||'gemini';
- if(storyboardProvider!=='gemini'&&storyboardProvider!=='nvidia')throw new Error('AI_PROVIDER must be gemini or nvidia.');
+ if(storyboardProvider!=='gemini'&&storyboardProvider!=='nvidia'&&storyboardProvider!=='freemodel')throw new Error('AI_PROVIDER must be gemini, freemodel or nvidia.');
  const geminiApi=process.env.GEMINI_API||'interactions';
  if(geminiApi!=='interactions'&&geminiApi!=='generate_content')throw new Error('GEMINI_API must be interactions or generate_content.');
- const config:ProviderConfig={...currentCredentials(),storyboardProvider,geminiApi,nvidiaModel:process.env.NVIDIA_MODEL,geminiModel:process.env.GEMINI_MODEL||'gemini-3.8-flash',geminiFallbackModels:(process.env.GEMINI_FALLBACK_MODELS??'gemini-3.5-flash-lite').split(',').map(s=>s.trim()).filter(Boolean),voiceId:voice||process.env.ELEVENLABS_VOICE_ID||VOICES[0].id,voiceModel:process.env.ELEVENLABS_MODEL_ID||'eleven_multilingual_v2'};
+ const config:ProviderConfig={...currentCredentials(),storyboardProvider,freemodelModel:process.env.FREEMODEL_MODEL||'gpt-6.2-astra',freemodelFallback:process.env.FREEMODEL_FALLBACK_ENABLED!=='false',geminiApi,nvidiaModel:process.env.NVIDIA_MODEL,geminiModel:process.env.GEMINI_MODEL||'gemini-3.8-flash',geminiFallbackModels:(process.env.GEMINI_FALLBACK_MODELS??'gemini-3.5-flash-lite').split(',').map(s=>s.trim()).filter(Boolean),voiceId:voice||process.env.ELEVENLABS_VOICE_ID||VOICES[0].id,voiceModel:process.env.ELEVENLABS_MODEL_ID||'eleven_multilingual_v2'};
  if(config.storyboardProvider==='nvidia'&&(!config.nvidiaKey||!config.nvidiaModel))throw new Error('Set NVIDIA_API_KEY and NVIDIA_MODEL in .env.');
  if(config.storyboardProvider==='gemini'&&!config.geminiKey)throw new Error('Set GEMINI_API_KEY in .env.');
+ if(config.storyboardProvider==='freemodel'&&!config.freemodelKey)throw new Error('Set FREEMODEL_API_KEY in .env.');
  if(requireVoice&&(!config.elevenKey||!config.voiceId))throw new Error('Set ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID in .env.');
  return config;
 }

@@ -219,3 +219,14 @@ Reproduced live failures with the configured Gemini key: missing connector desti
 - Deterministic normalization fixes case-only speech cues and white-on-light palette contrast. Missing cue text and broken references still fail. Plans are revalidated after layout repair.
 - Checks: full suite 91 passed, 11 opt-in checks skipped; production build passed; final TypeScript and focused tests passed. New tests cover required schema fields, repair model selection, cue preservation, contrast and request budgets.
 - Live probes did not achieve a validated storyboard; short-script/visual failures were followed by 503s or fallback timeouts. No speech, MP4 or publication was created. F19 remains open for a successful live initial plan/edit/apply and browser review. No Vercel promotion was performed; update worker and dashboard together before production verification.
+
+
+### 29 November — FreeModel storyboard fallback
+
+Added the authorized third-party OpenAI-compatible adapter at `https://freemodel.in/v1/chat/completions`. Gemini stays primary; eligible availability/invalid-output failures route to FreeModel, and later repairs stay there. Two Gemini calls are reserved before fallback within the same four-call planning budget. No automatic NVIDIA routing, audio generation or publication is added. Dedicated credentials, abort/timeout support, complete-response checks and all existing validators remain enforced.
+
+Authenticated `/models` returned eight accessible models. A simple JSON request to `gpt-6-luna` succeeded in 2.6 seconds, but its full water-cycle planning run timed out after three calls. Selected the gateway's `gpt-6.2-astra` as the configurable default: its live binary-search plan passed all validators in **one call**, with **five scenes / 83.08 seconds estimated**. This is validation evidence, not a factual or visual-quality sign-off for every topic. Model identity is gateway-reported. The generated test plan stays in ignored local cache.
+
+Configuration and data flow: [FreeModel fallback](docs/FreeModel-Storyboard-Fallback.md), `.env.example`. `FREEMODEL_API_KEY` was found locally and never printed. Key presence enables fallback unless `FREEMODEL_FALLBACK_ENABLED=false`; `AI_PROVIDER=freemodel` is available for direct testing. The same configuration must be present on the hosted worker, not only the Vercel web service.
+
+Checks: 93 regression tests passed, 11 opt-in skipped; TypeScript and production build passed. HTTP tests exercise actual serialization, bearer/key isolation, 503 and invalid-output fallback, disabled routing, cancellation, truncated and malformed results, quota errors and the shared call cap. No browser/provider mock substitutes for the separately recorded live plan test. Production deployment, hosted worker availability and live edit/apply UI remain pending.
