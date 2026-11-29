@@ -3,6 +3,10 @@ import {canReadMedia} from './media.mjs';
 
 export async function jobStatus(store,job,now=new Date()){
   const result=receipt(job);
+  if(job.state==='queued'&&store.workerSlots){
+    const slot=await store.workerSlots.findOne({_id:'generation'},{projection:{leaseUntil:1}});
+    result.workerAvailable=!!slot?.leaseUntil&&new Date(slot.leaseUntil)>now;
+  }
   result.isCaptionVariant=job.kind==='caption';
   if(store.versions && (['revision','caption'].includes(job.kind)||job.state==='succeeded')){
     const filter={ownerId:job.ownerId,projectId:job.projectId};

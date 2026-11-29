@@ -233,3 +233,12 @@ Checks: 93 regression tests passed, 11 opt-in skipped; TypeScript and production
 
 
 FreeModel follow-up: `gpt-6.2-astra` also produced a validated illustrated **water-cycle plan in two calls**, with **four scenes / 80.38 seconds estimated** (evaporation, condensation, rainfall, collection). Both live successes used real provider output and the unchanged motion/geometry/cue validators, without ElevenLabs or MP4 rendering. The local idle worker was restarted and logged ready with the new adapter. Hosted deployment and visual/editing QA remain pending.
+
+
+### 29 November — F07 stalled queue diagnosis and worker restoration
+
+The reported approved-storyboard job was queued in Atlas. Generation lease last expired on 20 November; no generation process was running. The storyboard process alone was alive. Started the existing generation worker; it claimed the saved job, completed narration and reached animating. Thus queue persistence/claiming works. The attempt subsequently failed with RENDER_FAILED; full video delivery is not signed off. No additional job was submitted or existing plan changed.
+
+Added owner-only job-status worker availability derived from the existing generation lease, without exposing host/process/token details. Queued UI says Waiting rather than In progress, and an offline service explains that the request is saved instead of promising active processing. Missing and expired leases plus restored availability have regression coverage. Five dashboard checks, nine worker/media/process checks, TypeScript and production build passed.
+
+A still rendered from the actual affected saved plan passed, as did the independent binary-search still. Full silent-render diagnosis is tracked separately. The generation worker is a temporary local process; Vercel daemon counts remain zero. See [queue deployment decision](docs/Queue-Production-Decision.md). Recommended next step is supervised hosted workers using the current queue, not an immediate BullMQ/Redis migration. F07/F19 production completion remains open pending deployment, renderer diagnosis and end-to-end private media delivery.

@@ -28,6 +28,7 @@ function Progress({initial}){
   const [confirm,setConfirm]=useState(false);
   const [busy,setBusy]=useState(false);
   const active=['queued','running'].includes(job.state);
+  const workerOffline=job.state==='queued'&&job.workerAvailable===false;
   useEffect(()=>{
     if(!active)return;
     let stopped=false;
@@ -66,8 +67,8 @@ function Progress({initial}){
   }
   return <><h1>{active?'Creating your video':expired?'Your video has expired':job.state==='succeeded'?'Your video is ready':job.state==='cancelled'?'Creation cancelled':'Generation failed'}</h1>
     <div className={active?"job-grid":"job-review"}><section>
-      <p role="status">{job.cancelRequested&&active?'Stopping creation…':active?visibleStages[job.stage]||'Queued':job.safeError||''}</p>
-      {active && <><h2 className="form-subtitle">Progress</h2><ol className="stage-list">{Object.entries(visibleStages).map(([key,label],index)=><li key={key} data-complete={index<Object.keys(visibleStages).indexOf(job.stage)} aria-current={job.stage===key?'step':undefined}><span className="stage-marker" aria-hidden="true">{index<Object.keys(visibleStages).indexOf(job.stage)?'✓':index+1}</span><div><strong>{label}</strong><small>{index<Object.keys(visibleStages).indexOf(job.stage)?'Completed':job.stage===key?(renderingPercent === null ? 'In progress' : renderingPercent+'% rendered'):'Waiting'}</small></div></li>)}</ol><p>You can leave this page. We’ll keep working.</p></>}
+      <p role="status">{job.cancelRequested&&active?'Stopping creation…':workerOffline?'Video processing is temporarily offline. Your approved request is saved.':active?visibleStages[job.stage]||'Queued':job.safeError||''}</p>
+      {active && <><h2 className="form-subtitle">Progress</h2><ol className="stage-list">{Object.entries(visibleStages).map(([key,label],index)=><li key={key} data-complete={index<Object.keys(visibleStages).indexOf(job.stage)} aria-current={job.stage===key?'step':undefined}><span className="stage-marker" aria-hidden="true">{index<Object.keys(visibleStages).indexOf(job.stage)?'✓':index+1}</span><div><strong>{label}</strong><small>{index<Object.keys(visibleStages).indexOf(job.stage)?'Completed':job.stage===key?(job.stage==='queued'?'Waiting':renderingPercent === null ? 'In progress' : renderingPercent+'% rendered'):'Waiting'}</small></div></li>)}</ol><p>{workerOffline?'Your video will start when the processing service reconnects. You can leave this page or cancel the request.':'You can leave this page. We’ll keep working.'}</p></>}
       {job.mediaAvailable && job.mediaUrl && <div className="ready-media">
         <video key={attempt} controls playsInline preload="metadata" aria-label="Generated explainer" src={job.mediaUrl} onError={()=>setPlaybackError(true)}/>
         {playbackError && <p role="alert">The preview could not load. <button onClick={()=>{setPlaybackError(false);setAttempt(attempt+1)}}>Retry preview</button></p>}
@@ -80,5 +81,5 @@ function Progress({initial}){
       {!active&&!job.isRevision&&job.state!=='succeeded'&&<Link href={'/create?draft='+job.projectId}>Open saved idea</Link>}
       {job.state==='succeeded'&&<p><Link className="action" href={'/publish/'+job.jobId}>Share to Instagram</Link></p>}
       <p><Link href="/dashboard">My videos</Link></p>
-    </section>{active && <aside className="studio-note"><h2>{job.stage==='queued'?'Waiting in queue':'Current stage'}</h2><p>{visibleStages[job.stage]||'Queued'}</p><Link href="/dashboard">Back to My videos</Link></aside>}</div>{job.versions?.length>0 && <><Versions job={job}/><CaptionVariants key={job.jobId} job={job}/></>}</>;
+    </section>{active && <aside className="studio-note"><h2>{workerOffline?'Processing service offline':job.stage==='queued'?'Waiting in queue':'Current stage'}</h2><p>{visibleStages[job.stage]||'Queued'}</p><Link href="/dashboard">Back to My videos</Link></aside>}</div>{job.versions?.length>0 && <><Versions job={job}/><CaptionVariants key={job.jobId} job={job}/></>}</>;
 }

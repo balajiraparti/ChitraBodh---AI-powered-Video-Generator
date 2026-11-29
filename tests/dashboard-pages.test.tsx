@@ -69,3 +69,15 @@ test('alternate deployment sign-up URLs redirect to the configured origin withou
     assert.deepEqual(signInProps({req:{headers:{host:'app.example.com'}},query:{mode:'sign-up'}}),{props:{initialMode:'sign-up'}});
   }finally{if(previous===undefined)delete process.env.BETTER_AUTH_URL;else process.env.BETTER_AUTH_URL=previous;}
 });
+test('queued status reports missing and expired workers without exposing lease details',async()=>{
+ // @ts-ignore server is JavaScript
+ const {jobStatus}=await import('../dashboard/server/job-status.mjs');
+ const now=new Date(),job={_id:'q',ownerId:'owner',state:'queued',stage:'queued'};
+ for(const slot of [null,{leaseUntil:new Date(+now-1)},{leaseUntil:new Date(+now+30000)}]){
+  const status=await jobStatus({workerSlots:{findOne:async()=>slot}},job,now);
+  assert.equal(status.workerAvailable,!!slot&&slot.leaseUntil>now);
+  assert.equal(status.leaseUntil,undefined);
+  const html=renderToStaticMarkup(<Job initial={status}/>);
+  if(!status.workerAvailable){assert.match(html,/Processing service offline/);assert.doesNotMatch(html,/We’ll keep working|In progress/);assert.match(html,/Cancel creation/);}
+ }
+});
