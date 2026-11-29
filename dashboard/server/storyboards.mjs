@@ -7,6 +7,7 @@ import {narratorChoices} from './narrators.mjs';
 import {receipt} from './generations.mjs';
 
 const TWO_HOURS=7200000;
+export const STORYBOARD_RETENTION_MS=7*86400000;
 const fail=(status,error)=>({status,error});
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 const revision=z.number().int().positive();
@@ -59,7 +60,7 @@ export async function storyboardCommand(store,ownerId,id,action,key,body){
    const worker=await store.workerSlots.findOne({_id:'storyboard-health',heartbeatAt:{$gt:new Date(+now-45000)}},opts);
    if(!worker)return fail(503,'STORYBOARD_WORKER_UNAVAILABLE');
    if(args.sceneId&&!head.plan.scenes.some(s=>s.id===args.sceneId))return fail(422,'SCENE_NOT_FOUND');
-   const opId=randomUUID(),baseRevision=(head?.revision||0),expiresAt=action==='start'?(head?.plan&&head.expiresAt>now?head.expiresAt:new Date(+now+TWO_HOURS)):head.expiresAt;
+   const opId=randomUUID(),baseRevision=(head?.revision||0),expiresAt=action==='start'?(head?.plan&&head.expiresAt>now?head.expiresAt:new Date(+now+STORYBOARD_RETENTION_MS)):head.expiresAt;
    const op={_id:opId,ownerId,projectId:id,boardId:id,baseRevision,projectRevision:project.revision,action,args,boardExpiresAt:head?.plan&&head.expiresAt>now?head.expiresAt:null,sourcePlan:action==='edit'?head.plan:null,topic:project.topic,expiresAt:new Date(+now+TWO_HOURS),state:'queued',active:true,fence:0,attempts:0,createdAt:now,deadline:new Date(+now+300000),leaseUntil:new Date(0)};
    await store.storyboardOperations.insertOne(op,opts);
    if(action==='start')await store.storyboardHeads.updateOne({_id:id},{$set:{ownerId,projectId:id,projectRevision:project.revision,revision:baseRevision,topic:project.topic,settings:{voiceCatalogId:project.voiceCatalogId,captions:project.captions},state:'planning',plan:null,planHash:null,operationId:opId,pendingCandidateId:null,expiresAt}}, {...opts,upsert:true});
@@ -76,8 +77,7 @@ export async function storyboardCommand(store,ownerId,id,action,key,body){
    const fields={pendingCandidateId:null};
    if(action==='apply'){
     fields.plan=checkedStoryboard(candidate.plan);fields.planHash=storyboardHash(fields.plan,head.settings);fields.revision=head.revision+1;
-    await store.storyboardSnapshots.insertOne({_id:randomUUID(),ownerId,boardId:id,revision:fields.revision,plan:fields.plan,expiresAt:head.expiresAt},opts);
-    await store.storyboardSnapshots.deleteMany({boardId:id,revision:{$lt:fields.revision-2}},opts);
+    await store.storyboardSnapshots.insertOne({_id:randomUUID(),ownerId,boardId:id,revision:fields.revision,plan:fields.plan,topic:head.topic,settings:head.settings,createdAt:now,expiresAt:head.expiresAt},opts);
    }
    await store.storyboardHeads.updateOne({_id:id,revision:head.revision},{$set:fields},opts);
    await store.storyboardOperations.updateOne({_id:candidate._id},{$set:{candidateState:action==='apply'?'applied':'discarded'},$unset:{plan:''}},opts);
@@ -148,7 +148,7 @@ async function settle(store,op,plan,error){
   const project=await store.projects.findOne({_id:op.projectId,ownerId:op.ownerId,status:'draft',revision:op.projectRevision},opts);
   if(!head||!project||head.revision!==op.baseRevision||(head.plan&&head.expiresAt<=now)){plan=null;error='The saved idea changed or this storyboard expired. Reopen your idea.';}
   if(plan&&op.deadline<=now){plan=null;error='Planning timed out. Your saved idea is safe; try again.';}
-  const expiresAt=plan&&op.action==='start'?(op.boardExpiresAt||new Date(+now+TWO_HOURS)):head?.expiresAt||new Date(+now+TWO_HOURS);
+  const expiresAt=plan&&op.action==='start'?(op.boardExpiresAt||new Date(+now+STORYBOARD_RETENTION_MS)):head?.expiresAt||new Date(+now+TWO_HOURS);
   const done={active:false,state:plan?'succeeded':'failed',safeError:error??null,expiresAt};
   if(plan&&op.action==='edit'){done.plan=plan;done.candidateState='pending';}
   await store.storyboardOperations.updateOne(filter,{$set:done,$unset:{sourcePlan:'',args:''}},opts);
@@ -156,8 +156,7 @@ async function settle(store,op,plan,error){
   const fields={state:head.plan?'editable':plan?'editable':'failed'};
   if(plan&&op.action==='start'){
    Object.assign(fields,{plan,planHash:storyboardHash(plan,head.settings),revision:head.revision+1,expiresAt});
-   await store.storyboardSnapshots.insertOne({_id:randomUUID(),ownerId:op.ownerId,boardId:head._id,revision:fields.revision,plan,expiresAt},opts);
-   await store.storyboardSnapshots.deleteMany({boardId:head._id,revision:{$lt:fields.revision-2}},opts);
+   await store.storyboardSnapshots.insertOne({_id:randomUUID(),ownerId:op.ownerId,boardId:head._id,revision:fields.revision,plan,topic:head.topic,settings:head.settings,createdAt:now,expiresAt},opts);
   }else if(plan)fields.pendingCandidateId=op._id;
   await store.storyboardHeads.updateOne({_id:head._id,operationId:op._id},{$set:fields},opts);
  }));

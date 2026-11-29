@@ -68,7 +68,7 @@ function LibraryView({initial}){
     finally{setLoading(false);}
   }
   if(items.length)return <>
-    <div className="library-heading"><h1>My videos</h1><Link className="action" href="/create?new=1">Create a video</Link></div>
+    <div className="library-heading"><h1>My videos</h1><Link href="/storyboards">Saved storyboards</Link><Link className="action" href="/create?new=1">Create a video</Link></div>
     {refreshError&&<p role="status">Could not refresh progress. Reconnecting…</p>}
     <p>Videos are available for two hours after they are ready. Download before they expire.</p><ul className="project-list">{items.map(item=>{
       const state=item.state==='ready' && Date.parse(item.expiresAt)<=now?'expired':item.state;
@@ -81,7 +81,7 @@ function LibraryView({initial}){
     {page.hasMore&&<button className="action" onClick={loadMore} disabled={loading}>{loading?'Loading…':'Load more'}</button>}
     {error&&<p role="alert">{error}</p>}
   </>;
-  return <><h1>My videos</h1><div className="library-grid"><section className="empty">
+  return <><h1>My videos</h1><Link href="/storyboards">Saved storyboards</Link><div className="library-grid"><section className="empty">
     <img src="/empty-project.svg" width="48" height="48" alt=""/>
     <h2>Your first explanation starts with an idea.</h2><p>Start with a topic. Your finished videos will appear here.</p>
     <Link className="action" href="/create?new=1">Create your first explainer</Link></section><aside className="studio-note"><h2>Canvas preview</h2><div className="empty-frames" aria-hidden="true"><i/><i/></div><h2>Video availability</h2><p>Your videos are available for two hours after they are ready. Download a copy to keep it.</p><Link href="/preview">View the workspace example →</Link></aside></div></>;

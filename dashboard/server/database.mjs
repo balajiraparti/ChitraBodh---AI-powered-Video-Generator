@@ -16,6 +16,7 @@ async function connect(){
       store.storyboardOperations.createIndex({ownerId:1},{unique:true,partialFilterExpression:{active:true}}),
       store.storyboardOperations.createIndex({active:1,state:1,leaseUntil:1,createdAt:1}),
       store.storyboardSnapshots.createIndex({boardId:1,revision:1},{unique:true}),
+      store.storyboardSnapshots.createIndex({ownerId:1,_id:1}),
       store.publishJobs.createIndex({ownerId:1,key:1},{unique:true}),
       store.publishJobs.createIndex({ownerId:1,artifactId:1,accountIdSnapshot:1},{unique:true,partialFilterExpression:{duplicateBlocked:true}}),
       store.publishJobs.createIndex({ownerId:1,mode:1,createdAt:-1,_id:-1}),

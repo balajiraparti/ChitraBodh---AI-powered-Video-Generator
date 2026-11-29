@@ -52,7 +52,7 @@ test('Atlas storyboard lifecycle: replay, isolation, candidates, fencing, fixed 
   const scoped={...store,storyboardOperations:new Proxy(store.storyboardOperations,{get(target,prop){if(prop==='findOneAndUpdate')return (filter:any,...args:any[])=>target.findOneAndUpdate({...filter,ownerId:owner},...args);if(prop==='find')return(filter:any,...args:any[])=>target.find({...filter,ownerId:owner},...args);const value=(target as any)[prop];return typeof value==='function'?value.bind(target):value}})};
   assert.equal(await processStoryboard(scoped,async()=>plan()),true);
   let head=(await read()).data;assert.equal(head.revision,1);assert.deepEqual(head.plan,plan());const deadline=+new Date(head.expiresAt),originalHash=head.planHash;
-  assert.ok(Math.abs(deadline-Date.now()-7200000)<5000);
+  assert.ok(Math.abs(deadline-Date.now()-7*86400000)<5000);
   await clearRate();const edit=await call('edit',{expectedRevision:1,scope:'scene',sceneId:'intro',feedback:'Improve title'});assert.equal(edit.status,202);
   const changed=plan();changed.scenes[0].heading='Water keeps moving';changed.scenes[1].heading='Must not change';
   await processStoryboard(scoped,async()=>changed);head=(await read()).data;

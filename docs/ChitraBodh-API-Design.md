@@ -279,3 +279,10 @@ F19 recovery correction (28 November): reads and start/edit admission settle onl
 #### Storyboard planning availability (29 November 2026)
 
 Start/edit admission requires a planning worker heartbeat within 45 seconds. Missing heartbeat returns HTTP 503 with `error.code: STORYBOARD_WORKER_UNAVAILABLE`; no operation is inserted and the saved draft remains intact. A queued operation has a five-minute execution deadline independent of preview retention. Failed initial planning returns a recoverable failed state, not a ready-preview expiry. Scene preview rendering is silent and caption-free; final-generation settings remain unchanged.
+
+
+## Saved storyboard retention amendment — 29 November 2026
+
+New storyboard plans and applied revision snapshots are retained in MongoDB for seven days from initial success (supersedes the earlier two-hour preview and last-three-revisions rules). Video media retention remains two hours. Existing records keep their deadlines. Expiry is enforced on reads before asynchronous MongoDB TTL deletion. Snapshots include topic, settings, creation time and plan; all revisions are retained until their deadline. Owner/id index supports cursor pagination.
+
+Authenticated `GET /api/v1/saved-storyboards?after=<snapshot UUID>` returns up to 20 metadata entries and `nextCursor`; malformed cursors return 400. `POST /api/v1/saved-storyboards`, JSON `{snapshotId}`, requires same-origin and `Idempotency-Key`. It transactionally creates a draft, editable storyboard head and snapshot from an unexpired owner-owned version; returns 201 `{id}` or 200 for replay. Missing, foreign and expired versions return 404. Copies preserve the original deadline and source settings and never overwrite the original. Older snapshots without settings use the original project's settings. The `/storyboards` page provides access to current plans and editable copies. Discarded proposals are not saved versions. No narration or video is generated when opening or copying.

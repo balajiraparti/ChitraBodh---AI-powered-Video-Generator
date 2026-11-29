@@ -939,3 +939,8 @@ No subscriptions, billing, user behavior tracking, brand customization, mandator
 Create now saves the idea and opens an AI storyboard review before video submission. The owner can preview shared-renderer scenes, request scoped AI changes or direct narration changes, compare and apply/discard candidates, and explicitly approve the saved revision. Generation pins the exact plan/settings and never silently replans it. Existing ready videos, caption variants and Instagram publishing keep their current contracts.
 
 The [F19 specification](ChitraBodh-Storyboard-Editor-Specification.md) sections 5–6 contain the implemented API, state transitions, collections, indexes, retention and transaction boundaries, superseding earlier proposed F19 routes. Limits are 4–8 scenes, 20–1,300 narration characters/scene, and 1–1,000 feedback code points. Run the separate `npm run storyboard:worker`. Manual browser and live-provider sign-off remains pending; see PROJECT_STATUS.md.
+
+
+## Saved storyboard library — 29 November 2026 amendment
+
+Creators can browse all unexpired generated plans and applied revisions in Saved storyboards, accessible from My videos and Create. New storyboards are retained for seven days from initial success; all edits and copies share that deadline. The editor shows the full expiry date. Video files still expire after two hours. A saved version can be copied into a new editable draft to review and modify individual scenes or the entire storyboard with AI; the original remains unchanged. Opening and copying use stored plans without generating narration or video. Existing saved records retain their prior deadlines; deleted records cannot be restored. Discarded proposals are not part of saved revision history.

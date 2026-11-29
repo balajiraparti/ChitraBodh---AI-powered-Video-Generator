@@ -245,3 +245,12 @@ A still rendered from the actual affected saved plan passed, as did the independ
 
 
 Owner selected Vercel for worker hosting. Documented production daemon support and Hobby limits (5 CPU-hours / 420 GB-hours monthly). No paid upgrade or hosted daemon activation performed. The full silent diagnostic did not complete promptly and was stopped with its child process tree; still-frame checks passed, but this does not establish that full video rendering works. Original failure remains RENDER_FAILED. Current code is pushed on dev; production rollout and render root-cause investigation remain required.
+
+
+## 29 November 2026 — Saved storyboard library and seven-day retention
+
+F19 now retains newly generated storyboard plans and every applied revision in MongoDB for seven days from the initial successful plan. Removed the three-revision pruning rule. `/storyboards` lists owner-scoped saved versions in pages of 20 and is linked from My videos, Create and the editor. An editable copy preserves the selected version's scenes, topic, narrator and captions, and retains its original deadline. Copy creation is transactional and retry-safe; it does not call an AI provider. Existing single-scene and whole-plan editing continue to require explicit apply and approved generation.
+
+Checks: seven focused tests passed, including access-filter and expiry predicates, pagination, copy fidelity, retry reuse, silent scene previews and scene-scoped editing; one opt-in Atlas lifecycle test skipped. Type checking passed. Production Next.js build passed with the new library page and API. Existing records retain their existing deadline; deleted plans cannot be recovered. Discarded AI proposals are not archived as saved revisions. New library browser/Atlas walkthrough and deployment remain pending. No live provider credits used. MongoDB remains the queue; production worker hosting and the previously failed full render remain separate outstanding work.
+
+Next: deploy web and storyboard worker together, verify saved versions across sign-out/reload and per-scene edits against Atlas, then complete the live video-render investigation.

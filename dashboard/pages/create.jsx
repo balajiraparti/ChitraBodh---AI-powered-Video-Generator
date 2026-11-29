@@ -97,6 +97,7 @@ function Editor({initial,seed,voices,activeJobId}) {
     <button className="action" disabled={busy || !available || !topic.trim() || length>2000}>{pending==='save'?'Saving…':'Save draft'}</button>
     </div>
     <span role="status">{message}</span>
+    <p><Link href="/storyboards">Browse saved storyboards</Link></p>
     {busyBoard&&<Link className="action" href={'/storyboards/'+busyBoard}>Open current storyboard</Link>}
     {draft && <Link href={'/create?draft='+draft.id}>Open saved draft</Link>}
   </form></section><div className="composer-side"><div hidden={!ideasOpen}><IdeaAssistant open={ideasOpen} setOpen={setIdeasOpen} draftId={draft?.id} topic={topic} disabled={busy} onChoose={idea=>{setTopic(idea);setMessage("Idea selected. You can edit it before creating a video.");}}/></div>{!ideasOpen && <StitchComposition/>}</div></div></>;
