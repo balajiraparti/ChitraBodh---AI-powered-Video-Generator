@@ -13,7 +13,8 @@ async function connect(){
   for(const name of ['ideaCommands','ideaLocks','ideaPayloads','revisionInputs','revisionPlans','storyboardHeads','storyboardSnapshots','storyboardOperations','storyboardReceipts','approvedStoryboards'])store[name]=db.collection(name);
   try{
     await Promise.all([
-      store.storyboardOperations.createIndex({ownerId:1},{unique:true,partialFilterExpression:{active:true}}),
+      store.storyboardOperations.createIndex({ownerId:1,boardId:1},{unique:true,partialFilterExpression:{active:true}}),
+      store.storyboardHeads.createIndex({ownerId:1,topicHash:1}),
       store.storyboardOperations.createIndex({active:1,state:1,leaseUntil:1,createdAt:1}),
       store.storyboardSnapshots.createIndex({boardId:1,revision:1},{unique:true}),
       store.storyboardSnapshots.createIndex({ownerId:1,_id:1}),
@@ -35,6 +36,9 @@ async function connect(){
       db.collection('auth_limits').createIndex({expiresAt:1},{expireAfterSeconds:0}),
       ...[['user','email'],['verification','identifier'],['session','token']].map(([name,key])=>db.collection(name).createIndex({[key]:1},{unique:true}))
     ]);
+    // Install per-board protection before removing the previous account-wide lock.
+    // Old application instances must be stopped during rollout.
+    try{await store.storyboardOperations.dropIndex('ownerId_1');}catch(error){if(![26,27].includes(error.code))throw error;}
     return {...store,db};
   }catch(error){await client.close();throw error;}
 }

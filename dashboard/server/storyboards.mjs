@@ -10,6 +10,8 @@ const TWO_HOURS=7200000;
 export const STORYBOARD_RETENTION_MS=7*86400000;
 const fail=(status,error)=>({status,error});
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
+export const topicFingerprint=topic=>hash(topic.normalize('NFKC').trim().replace(/\s+/gu,' ').toLowerCase());
+export const matchesDraft=(head,project)=>head.topic===project.topic&&head.settings?.voiceCatalogId===project.voiceCatalogId&&head.settings?.captions===project.captions;
 const revision=z.number().int().positive();
 const editSchema=z.object({expectedRevision:revision,scope:z.enum(['scene','storyboard']),sceneId:z.string().max(40).optional(),feedback:z.string().trim().min(1).refine(s=>[...s].length<=1000).optional(),narration:z.string().min(20).max(1300).optional()}).strict().refine(v=>(v.feedback!==undefined)!==(v.narration!==undefined)).refine(v=>v.scope==='scene'?!!v.sceneId:!v.sceneId&&!v.narration);
 export const storyboardSchemas={start:z.object({expectedProjectRevision:revision}).strict(),edit:editSchema,apply:z.object({expectedRevision:revision,operationId:z.uuid()}).strict(),discard:z.object({expectedRevision:revision,operationId:z.uuid()}).strict(),cancel:z.object({operationId:z.uuid()}).strict(),generate:z.object({expectedRevision:revision,planHash:z.string().length(64),confirmed:z.literal(true)}).strict()};
@@ -23,7 +25,7 @@ export async function readStoryboard(store,ownerId,id){
  const operation=head.operationId?await store.storyboardOperations.findOne({_id:head.operationId,ownerId}):null;
  const active=await store.jobs.findOne({ownerId,active:true},{projection:{_id:1}});
  const candidate=operation?.state==='succeeded'&&operation.candidateState==='pending'?operation.plan:null;
- return {status:200,data:{id:head._id,projectId:head.projectId,revision:head.revision,planHash:head.planHash,plan:head.plan??null,settings:head.settings,topic:head.topic,expiresAt:head.expiresAt,serverNow:new Date(),stale:project.revision!==head.projectRevision,state:head.state,operation:operation?{id:operation._id,state:operation.state,error:operation.safeError??null}:null,candidate,candidateId:candidate?operation._id:null,activeJobId:active?._id??null}};
+ return {status:200,data:{id:head._id,projectId:head.projectId,revision:head.revision,planHash:head.planHash,plan:head.plan??null,settings:head.settings,topic:head.topic,expiresAt:head.expiresAt,serverNow:new Date(),stale:project.status!=='draft'||!matchesDraft(head,project),state:head.state,operation:operation?{id:operation._id,state:operation.state,error:operation.safeError??null}:null,candidate,candidateId:candidate?operation._id:null,activeJobId:active?._id??null}};
 }
 export async function storyboardCommand(store,ownerId,id,action,key,body){
  const parsed=storyboardSchemas[action]?.safeParse(body);
@@ -36,6 +38,7 @@ export async function storyboardCommand(store,ownerId,id,action,key,body){
   if(!await store.db.collection('user').findOne({_id:{$in:ids},$or:[{emailVerified:true},{brainstormApproved:true}]}))return fail(403,'ACCOUNT_APPROVAL_REQUIRED');
   await recoverExpiredStoryboards(store,ownerId);
   if(!await reserve(store.limits||store.db.collection('auth_limits'),'storyboard:'+ownerId,6,60000))return fail(429,'RATE_LIMITED');
+  try{await store.db.collection('storyboardAdmissions').updateOne({_id:ownerId},{$setOnInsert:{sequence:0}},{upsert:true});}catch(error){if(error.code!==11000)throw error;}
  }
  try{return await store.client.withSession(session=>session.withTransaction(async()=>{
   const opts={session};
@@ -44,6 +47,10 @@ export async function storyboardCommand(store,ownerId,id,action,key,body){
   const project=await store.projects.findOne({_id:id,ownerId},opts);
   if(!project)return fail(404,'PROJECT_NOT_FOUND');
   const head=await store.storyboardHeads.findOne({_id:id,ownerId},opts),now=new Date();
+  if(head&&project.status==='draft'&&head.projectRevision!==project.revision&&matchesDraft(head,project)){
+   await store.storyboardHeads.updateOne({_id:id,ownerId,revision:head.revision},{$set:{projectRevision:project.revision}},opts);
+   head.projectRevision=project.revision;
+  }
   if(action!=='start'){
    if(!head)return fail(404,'STORYBOARD_NOT_FOUND');
    if(head.expiresAt<=now)return fail(410,'STORYBOARD_EXPIRED');
@@ -55,15 +62,27 @@ export async function storyboardCommand(store,ownerId,id,action,key,body){
    if(action==='start'&&project.revision!==args.expectedProjectRevision)return fail(409,'DRAFT_CHANGED');
    if(action==='edit'&&(head.projectRevision!==project.revision||!head.plan))return fail(409,'DRAFT_CHANGED');
    if(head?.pendingCandidateId&&head.expiresAt>now)return fail(409,'RESOLVE_CHANGES_FIRST');
-   const busy=await store.storyboardOperations.findOne({ownerId,active:true},opts);
+   // Serialize admission per owner: queue cap and duplicate lookup must be atomic across tabs.
+   await store.db.collection('storyboardAdmissions').updateOne({_id:ownerId},{$inc:{sequence:1}},opts);
+   const busy=await store.storyboardOperations.findOne({ownerId,boardId:id,active:true},opts);
    if(busy)return {status:409,error:'STORYBOARD_BUSY',data:{storyboardId:busy.boardId}};
+   const topicHash=topicFingerprint(project.topic);
+   if(action==='start'){
+    const activePlans=await store.storyboardOperations.find({ownerId,active:true},opts).toArray();
+    const legacyPlans=await store.storyboardHeads.find({ownerId,topicHash:{$exists:false},plan:{$ne:null},expiresAt:{$gt:now}},opts).toArray();
+    const duplicate=activePlans.find(row=>topicFingerprint(row.topic)===topicHash)
+     ||await store.storyboardHeads.findOne({ownerId,topicHash,plan:{$ne:null},expiresAt:{$gt:now}},opts)
+     ||legacyPlans.find(row=>typeof row.topic==='string'&&topicFingerprint(row.topic)===topicHash);
+    if(duplicate)return {status:409,error:'IDEA_ALREADY_SUBMITTED',data:{storyboardId:duplicate.boardId||duplicate._id}};
+   }
+   if(await store.storyboardOperations.countDocuments({ownerId,active:true},opts)>=15)return fail(409,'STORYBOARD_QUEUE_FULL');
    const worker=await store.workerSlots.findOne({_id:'storyboard-health',heartbeatAt:{$gt:new Date(+now-45000)}},opts);
    if(!worker)return fail(503,'STORYBOARD_WORKER_UNAVAILABLE');
    if(args.sceneId&&!head.plan.scenes.some(s=>s.id===args.sceneId))return fail(422,'SCENE_NOT_FOUND');
    const opId=randomUUID(),baseRevision=(head?.revision||0),expiresAt=action==='start'?(head?.plan&&head.expiresAt>now?head.expiresAt:new Date(+now+STORYBOARD_RETENTION_MS)):head.expiresAt;
-   const op={_id:opId,ownerId,projectId:id,boardId:id,baseRevision,projectRevision:project.revision,action,args,boardExpiresAt:head?.plan&&head.expiresAt>now?head.expiresAt:null,sourcePlan:action==='edit'?head.plan:null,topic:project.topic,expiresAt:new Date(+now+TWO_HOURS),state:'queued',active:true,fence:0,attempts:0,createdAt:now,deadline:new Date(+now+300000),leaseUntil:new Date(0)};
+   const op={_id:opId,ownerId,projectId:id,boardId:id,baseRevision,projectRevision:project.revision,action,args,boardExpiresAt:head?.plan&&head.expiresAt>now?head.expiresAt:null,sourcePlan:action==='edit'?head.plan:null,topicHash,topic:project.topic,expiresAt:new Date(+now+TWO_HOURS),state:'queued',active:true,fence:0,attempts:0,createdAt:now,deadline:new Date(+now+TWO_HOURS),leaseUntil:new Date(0)};
    await store.storyboardOperations.insertOne(op,opts);
-   if(action==='start')await store.storyboardHeads.updateOne({_id:id},{$set:{ownerId,projectId:id,projectRevision:project.revision,revision:baseRevision,topic:project.topic,settings:{voiceCatalogId:project.voiceCatalogId,captions:project.captions},state:'planning',plan:null,planHash:null,operationId:opId,pendingCandidateId:null,expiresAt}}, {...opts,upsert:true});
+   if(action==='start')await store.storyboardHeads.updateOne({_id:id},{$set:{ownerId,projectId:id,projectRevision:project.revision,revision:baseRevision,topicHash,topic:project.topic,settings:{voiceCatalogId:project.voiceCatalogId,captions:project.captions},state:'planning',plan:null,planHash:null,operationId:opId,pendingCandidateId:null,expiresAt}}, {...opts,upsert:true});
    else await store.storyboardHeads.updateOne({_id:id,revision:baseRevision},{$set:{operationId:opId}},opts);
    result={status:202,data:{storyboardId:id,operationId:opId}};
   }else if(action==='cancel'){
@@ -115,7 +134,7 @@ export async function processStoryboard(store,infer){
  // Timeout and crash recovery release the owner lock even when a provider never returns.
  const expired=await store.storyboardOperations.find({active:true,$or:[{deadline:{$lte:now}},{state:'running',leaseUntil:{$lte:now},attempts:{$gte:2}}]}).toArray();
  for(const op of expired)await settle(store,op,null,'The storyboard request timed out. Your saved plan is unchanged.');
- const op=await store.storyboardOperations.findOneAndUpdate({active:true,deadline:{$gt:now},attempts:{$lt:2},$or:[{state:'queued'},{state:'running',leaseUntil:{$lte:now}}]},{$set:{state:'running',leaseUntil:new Date(+now+60000)},$inc:{fence:1,attempts:1}},{sort:{createdAt:1,_id:1},returnDocument:'after'});
+ const op=await store.storyboardOperations.findOneAndUpdate({active:true,deadline:{$gt:now},attempts:{$lt:2},$or:[{state:'queued'},{state:'running',leaseUntil:{$lte:now}}]},[{$set:{state:'running',deadline:{$cond:[{$eq:['$state','queued']},new Date(+now+300000),'$deadline']},leaseUntil:new Date(+now+60000),expiresAt:new Date(+now+TWO_HOURS),fence:{$add:['$fence',1]},attempts:{$add:['$attempts',1]}}}],{sort:{createdAt:1,_id:1},returnDocument:'after'});
  if(!op)return false;
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),Math.max(1,+op.deadline-Date.now()));
  let pulse=Promise.resolve();

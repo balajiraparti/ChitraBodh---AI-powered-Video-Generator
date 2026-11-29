@@ -254,3 +254,14 @@ F19 now retains newly generated storyboard plans and every applied revision in M
 Checks: seven focused tests passed, including access-filter and expiry predicates, pagination, copy fidelity, retry reuse, silent scene previews and scene-scoped editing; one opt-in Atlas lifecycle test skipped. Type checking passed. Production Next.js build passed with the new library page and API. Existing records retain their existing deadline; deleted plans cannot be recovered. Discarded AI proposals are not archived as saved revisions. New library browser/Atlas walkthrough and deployment remain pending. No live provider credits used. MongoDB remains the queue; production worker hosting and the previously failed full render remain separate outstanding work.
 
 Next: deploy web and storyboard worker together, verify saved versions across sign-out/reload and per-scene edits against Atlas, then complete the live video-render investigation.
+
+
+## 29 November 2026 — F19 independent storyboard admission and conflict recovery
+
+Replaced the account-wide active-operation restriction with one active operation per storyboard. A per-owner transactional admission record serializes duplicate checks and enforces at most 15 queued/running requests. Different drafts may queue together; equivalent topic text (Unicode normalization, case, repeated whitespace) returns IDEA_ALREADY_SUBMITTED and the owner-only existing-board link. Failed/cancelled requests without a saved plan can retry. Saved plans are reused through their retention deadline. Provider rate/global-budget controls remain.
+
+Unchanged draft saves preserve the revision; content-identical legacy heads can rebind to the current project revision. Actual conflicting edits still fail safely. Previewing a changed idea from an existing plan creates a separate draft instead of invalidating the source. Queue wait allowance is two hours, with a separate five-minute execution deadline assigned on first claim; lease recovery does not extend execution.
+
+Checks: 97 regression tests passed (12 opt-in skipped); focused freshness check added afterwards. Atlas controlled integration passed for concurrent distinct ideas, same-topic races (exactly one operation), idempotent replay, saved-plan duplicate detection, FIFO claim and execution deadline. Temporary records were removed, no AI providers called. Typecheck/build verification recorded in handoff. Connection setup installs the per-board unique index before removing legacy ownerId_1; this migration ran against configured Atlas during verification. Stop old web/worker instances during rollout so they cannot recreate the legacy index.
+
+Vercel inspection confirmed dev pushes build Preview deployments, while Production remains on the older registration-fix build. This explains why earlier fixes were absent at the public URL. Production deployment and matching worker restart are pending; full render delivery remains separately unverified.

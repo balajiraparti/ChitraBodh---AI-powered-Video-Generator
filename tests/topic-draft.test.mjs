@@ -32,6 +32,7 @@ test('draft ownership, retries and stale writes with an isolated collection',asy
   assert.equal((await saveDraft(projects,'alice',id,{...idea,expectedRevision:1,captions:'false'})).status,400);
   assert.equal((await saveDraft(projects,'alice',id,{...idea,expectedRevision:1,voiceCatalogId:'unknown'})).status,422);
   assert.equal(await readDraft(projects,'bob',id),null);
+  assert.equal((await saveDraft(projects,'alice',id,{topic:'Explain gravity',expectedRevision:1})).data.revision,1,'unchanged save preserves storyboard revision');
   const edit={topic:'Explain orbits',expectedRevision:1};
   assert.equal((await saveDraft(projects,'bob',id,edit)).status,404);
   assert.equal((await saveDraft(projects,'alice',id,edit)).data.revision,2);

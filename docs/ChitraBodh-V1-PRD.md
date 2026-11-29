@@ -944,3 +944,10 @@ The [F19 specification](ChitraBodh-Storyboard-Editor-Specification.md) sections 
 ## Saved storyboard library — 29 November 2026 amendment
 
 Creators can browse all unexpired generated plans and applied revisions in Saved storyboards, accessible from My videos and Create. New storyboards are retained for seven days from initial success; all edits and copies share that deadline. The editor shows the full expiry date. Video files still expire after two hours. A saved version can be copied into a new editable draft to review and modify individual scenes or the entire storyboard with AI; the original remains unchanged. Opening and copying use stored plans without generating narration or video. Existing saved records retain their prior deadlines; deleted records cannot be restored. Discarded proposals are not part of saved revision history.
+
+
+### Storyboard submission amendment — 29 November 2026
+
+Distinct drafts can queue independently, up to 15 active storyboard operations per owner. A unique partial `(ownerId, boardId)` index replaces the account-wide unique active index. `storyboardAdmissions` has one `_id=ownerId` sequence document used for transactional serialization; account deletion must remove it. New heads and operations record normalized topic hashes. Start checks active operations and unexpired saved heads, including legacy records without hashes, for same-owner duplicate topics. Duplicate responses use 409 IDEA_ALREADY_SUBMITTED with recovery.storyboardId; 409 STORYBOARD_BUSY applies only to the selected board. 409 STORYBOARD_QUEUE_FULL indicates capacity. No-op saves do not increment draft revisions; content-identical old heads can rebind without discarding plans. Actual content conflicts retain optimistic concurrency protection.
+
+Queued commands expire after two hours; first claim sets a five-minute inference deadline and renews operation cleanup retention. Reclaim preserves that deadline. Deploy web and workers together and stop old instances before migration: old code can recreate the account-wide index. MongoDB continues to provide durable queueing; no Redis/BullMQ migration is required.

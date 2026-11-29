@@ -42,6 +42,8 @@ export async function saveDraft(projects,ownerId,id,body,key,defaults={}) {
   }
   if(!Number.isSafeInteger(body.expectedRevision)||body.expectedRevision<1)return {status:400};
   const match={_id:id,ownerId,status:'draft'};
+  const current=await projects.findOne({...match,revision:body.expectedRevision});
+  if(current&&current.topic===topic&&Object.entries(choices).every(([name,value])=>current[name]===value))return {status:200,data:view(current)};
   const updated=await projects.findOneAndUpdate({...match,revision:body.expectedRevision},
     {$set:{topic,...choices,updatedAt:new Date()},$inc:{revision:1}},{returnDocument:'after'});
   if(updated)return {status:200,data:view(updated)};

@@ -36,24 +36,30 @@ function Editor({initial,seed,voices,activeJobId}) {
     setPending('generation');setMessage('');setBusyBoard(null);
     try{
       let saved=draft;
+      let fork=false;
+      if(saved&&dirty){
+        const previous=await fetch('/api/v1/storyboards/'+saved.id);
+        if(previous.ok){const board=await previous.json();fork=!!board.plan||['queued','running'].includes(board.operation?.state);}
+        else if(![404,410].includes(previous.status))throw Error('Could not check saved storyboard');
+      }
       if(!saved||dirty){
         const fingerprint=JSON.stringify([topic,voiceCatalogId,captions]);
         if(request.current?.fingerprint!==fingerprint)request.current={fingerprint,key:crypto.randomUUID()};
-        const r=await fetch('/api/projects'+(draft?'/'+draft.id:''),{method:draft?'PATCH':'POST',headers:{'Content-Type':'application/json','Idempotency-Key':request.current.key},body:JSON.stringify({topic,voiceCatalogId,captions,expectedRevision:draft?.revision})});
+        const r=await fetch('/api/projects'+(draft&&!fork?'/'+draft.id:''),{method:draft&&!fork?'PATCH':'POST',headers:{'Content-Type':'application/json','Idempotency-Key':request.current.key},body:JSON.stringify({topic,voiceCatalogId,captions,expectedRevision:draft?.revision})});
         if(!r.ok){setMessage('Could not save this idea. Check your session or reopen the latest draft before planning.');return;}
         saved=await r.json();setDraft(saved);setTopic(saved.topic);
       }
       const existing=await fetch('/api/v1/storyboards/'+saved.id);
       if(existing.ok){const data=await existing.json();if(!data.stale&&(data.plan||['queued','running'].includes(data.operation?.state))){await router.push('/storyboards/'+saved.id);return;}}
       const body=JSON.stringify({expectedProjectRevision:saved.revision});
-      if(generation.current?.body!==body)generation.current={body,key:crypto.randomUUID()};
+      if(generation.current?.body!==body||generation.current?.id!==saved.id)generation.current={body,id:saved.id,key:crypto.randomUUID()};
       const r=await fetch('/api/v1/storyboards/'+saved.id+'/start',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':generation.current.key},body});
       const data=await r.json();
       if(r.ok){generation.current=null;await router.push('/storyboards/'+saved.id);return;}
       if(r.status<500)generation.current=null;
       const code=data.error?.code;
-      if(code==='STORYBOARD_BUSY')setBusyBoard(data.recovery?.storyboardId??null);
-      const messages={STORYBOARD_BUSY:'A storyboard request is already queued or running. Open it to check progress or cancel it. Your current draft is saved.',DRAFT_CHANGED:'This draft was updated in another tab. Copy any unsaved text, then reopen the latest saved draft.',RESOLVE_CHANGES_FIRST:'Review the pending storyboard changes before starting again.',STORYBOARD_WORKER_UNAVAILABLE:'Scene planning is temporarily offline. Your idea is saved. Please try again when the planning service is available.',ACCOUNT_APPROVAL_REQUIRED:'Your account needs administrator approval to use AI planning.'};
+      if(['STORYBOARD_BUSY','IDEA_ALREADY_SUBMITTED'].includes(code))setBusyBoard(data.recovery?.storyboardId??null);
+      const messages={IDEA_ALREADY_SUBMITTED:'This idea has already been submitted. Open its saved storyboard, or change your prompt to create a different one.',STORYBOARD_QUEUE_FULL:'You have 15 storyboard requests waiting or running. Finish or cancel one before submitting another.',STORYBOARD_BUSY:'A storyboard request is already queued or running. Open it to check progress or cancel it. Your current draft is saved.',DRAFT_CHANGED:'This draft was updated in another tab. Copy any unsaved text, then reopen the latest saved draft.',RESOLVE_CHANGES_FIRST:'Review the pending storyboard changes before starting again.',STORYBOARD_WORKER_UNAVAILABLE:'Scene planning is temporarily offline. Your idea is saved. Please try again when the planning service is available.',ACCOUNT_APPROVAL_REQUIRED:'Your account needs administrator approval to use AI planning.'};
       if(code==='RESOLVE_CHANGES_FIRST')setBusyBoard(saved.id);
       setMessage(messages[code]??(r.status===429?'Wait a minute before asking AI again.':'Could not prepare the storyboard. Your idea is saved; try again.'));
     }catch{setMessage('Could not confirm the request. Your idea is safe. Try again.');}finally{setPending(null);}

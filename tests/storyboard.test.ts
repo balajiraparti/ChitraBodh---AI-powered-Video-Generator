@@ -7,10 +7,21 @@ import {checkedStoryboard,storyboardHash,scopeCandidate,storyboardEstimate} from
 // @ts-ignore server is JS
 import {database} from '../dashboard/server/database.mjs';
 // @ts-ignore server is JS
-import {storyboardCommand,readStoryboard,processStoryboard,loadApprovedStoryboard} from '../dashboard/server/storyboards.mjs';
+import {storyboardCommand,readStoryboard,processStoryboard,loadApprovedStoryboard,topicFingerprint,matchesDraft} from '../dashboard/server/storyboards.mjs';
 // @ts-ignore server is JS
 import {cancelJob} from '../dashboard/server/jobs.mjs';
 const plan=()=>structuredClone(demoPlan);
+test('duplicate topic identity normalizes case and whitespace but preserves meaningful changes',()=>{
+ assert.equal(topicFingerprint(' Explain  WATER\ncycle '),topicFingerprint('explain water cycle'));
+ assert.notEqual(topicFingerprint('explain water cycle'),topicFingerprint('explain nitrogen cycle'));
+});
+test('draft freshness compares content instead of obsolete no-op revision increments',()=>{
+ const head={topic:'Water',settings:{voiceCatalogId:'adam',captions:true},projectRevision:1};
+ assert.equal(matchesDraft(head,{topic:'Water',voiceCatalogId:'adam',captions:true,revision:5}),true);
+ assert.equal(matchesDraft(head,{topic:'Nitrogen',voiceCatalogId:'adam',captions:true}),false);
+ assert.equal(matchesDraft(head,{topic:'Water',voiceCatalogId:'adam',captions:false}),false);
+});
+
 test('storyboard rejects broken cues, unrenderable scenes and out-of-range duration; hashes settings',()=>{
  const p=checkedStoryboard(plan());assert.ok(storyboardEstimate(p).duration>=40);
  const invalid=plan();invalid.scenes[0].narration='This replaces all expected narration cues.';assert.throws(()=>checkedStoryboard(invalid));
@@ -78,6 +89,6 @@ test('Atlas storyboard lifecycle: replay, isolation, candidates, fencing, fixed 
   await cancelJob(store,owner,job._id);assert.equal(await store.approvedStoryboards.countDocuments({ownerId:owner}),0);
  }finally{
   for(const name of ['projects','jobs','versions','storyboardHeads','storyboardSnapshots','storyboardOperations','storyboardReceipts','approvedStoryboards'])await store[name].deleteMany({ownerId:owner});
-  await store.db.collection('user').deleteOne({_id:owner});await clearRate();await store.client.close();
+  await store.db.collection('storyboardAdmissions').deleteOne({_id:owner});await store.db.collection('user').deleteOne({_id:owner});await clearRate();await store.client.close();
  }
 });
