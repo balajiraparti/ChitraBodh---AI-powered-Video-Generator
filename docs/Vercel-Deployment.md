@@ -19,3 +19,11 @@ Daemons are public beta and run only for production deployments. Current Hobby l
 Cloud build, Linux rendering, function bundle limits, MP4 streaming, Atlas access from Vercel and Meta reconnection require live verification. A successful public homepage is not full product sign-off. Existing Render files remain an alternative; no Render resources have been provisioned.
 
 References: [Daemons](https://vercel.com/docs/daemons), [daemon configuration](https://vercel.com/docs/daemons/config-reference), [quotas](https://vercel.com/docs/daemons/limits), [services](https://vercel.com/docs/services/config-reference).
+
+## Verified pilot activation — 30 November 2026
+
+Production deployment `8ebyP8fSDbJWgoX4UzdfxvVMXvKG` runs `75ee492`. The generation service was stopped (0 of 0 instances), despite its Ready image status. A Production scaling override now runs one 2 GiB generation instance in Mumbai (`bom1`). The separate storyboard worker was already healthy. The saved approved-storyboard job completed on Vercel with real narration, captions, Linux rendering and Filebase upload; owner playback was verified at 1080 x 1920 for 82.17 seconds.
+
+For an offline queued video, inspect **Daemons → generation → Production**. Require **1 of 1 ready**, then confirm a fresh `workerSlots/generation` heartbeat and an advancing job stage. Do not resubmit a queued job simply because processing was stopped. Scaling overrides are distinct from the staged zero-instance defaults in this repository; check the effective Production count after deployment. The MongoDB lease permits only one active generation supervisor; additional daemon instances waste pilot quota rather than increasing rendering throughput.
+
+The generation loop already performs expired-media cleanup between jobs. The standalone cleanup daemon is useful when generation is paused. Access expiry is enforced by the media endpoint independently of physical object deletion. Existing quota constraints still apply; this successful single render is not an always-on availability guarantee or a full Instagram publishing sign-off.
