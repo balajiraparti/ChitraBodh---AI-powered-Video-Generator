@@ -1,7 +1,7 @@
 # Chitrabodh animation guidelines
 
 Date: 1 December 2026
-Status: Design specification with slice A implemented in dashboard/pages/motion.css; browser acceptance and slices B–E remain pending.
+Status: Slices A and B implemented; browser acceptance and slices C–E remain pending.
 Audience: Product designers, frontend engineers and QA.
 Scope: Public homepage, creator dashboard, storyboard editor, generation progress and publishing screens. Generated MP4 animation remains governed by the renderer and approved storyboard; the relationship is defined below.
 
@@ -242,3 +242,11 @@ For Stitch prompts: “Use Chitrabodh Daylight Studio, warm paper and forest gre
 - Scope excludes `.sb-canvas` and generated scene contents. Exported video timing remains independent. No queue progress or completion is synthesized.
 
 Before release, verify mouse hover, touch, keyboard focus, live reduced-motion changes, 320/390/1280px layouts and pagination in a browser. Slices B–E retain their separate finish conditions above; do not report the entire motion specification as delivered by this foundation.
+
+## 16. Implementation checkpoint — slice B
+
+Selected scene artwork fades from 65% to full opacity over 180ms when the scene ID or saved revision changes. The canvas keeps its reserved dimensions; its text fields and playback controls do not animate or remount. Proposed comparisons use the same bounded reveal keyed to the candidate ID. These are entrances, not overlapping crossfades. Reduced motion and the reduce attribute show the final state immediately.
+
+Polling identical plan content no longer resets playback. Changing the selected scene or plan still pauses and resets the preview; hiding the browser tab pauses it, and unmounting cancels its animation frame. Playback remains explicit and silent. Pending edits keep saved scenes visible with a compact static notice and Cancel action instead of a large skeleton. Initial planning retains its static skeleton. Apply/discard feedback follows a successful server response; animation events never apply edits.
+
+Acceptance still requires a browser walkthrough: play through multiple polls; switch scenes rapidly; hide/show the tab; test reduced motion; apply/discard/cancel with slow or failed requests; confirm fields and keyboard focus remain stable. The existing backend candidate isolation and approved-plan validation remain unchanged.

@@ -62,3 +62,22 @@
   #daylight .compact-library > li { transform: none; }
 }
 html[data-motion="reduce"] #daylight .compact-library > li { transform: none; }
+
+/* Scene reveal is keyed to selection/revision, never the polling response or
+   playback frame. Controls and narration remain outside the animated layer. */
+.sb-scene-reveal { position: absolute; inset: 0; opacity: 1; }
+.sb-candidate-reveal { opacity: 1; }
+.sb-edit-pending { padding: 12px 0 20px; }
+.sb-edit-pending h2 { font-size: 18px; }
+.sb-edit-pending p { margin-bottom: 10px; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .sb-scene-reveal,
+  html:not([data-motion="reduce"]) .sb-candidate-reveal {
+    animation: sb-reveal var(--motion-base) var(--motion-ease-standard);
+  }
+}
+@keyframes sb-reveal { from { opacity: .65; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .sb-scene-reveal, .sb-candidate-reveal { animation: none; }
+}
+html[data-motion="reduce"] :is(.sb-scene-reveal, .sb-candidate-reveal) { animation: none; }

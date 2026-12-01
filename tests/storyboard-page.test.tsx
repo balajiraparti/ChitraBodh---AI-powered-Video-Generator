@@ -23,3 +23,13 @@ test('failed planning has recovery instead of a false preview expiry',()=>{
  const html=render({...saved(),plan:null,state:'failed',expiresAt:new Date(0).toISOString(),operation:{state:'failed',error:'Planning timed out'}});
  assert.match(html,/Return to idea and retry/);assert.doesNotMatch(html,/Your storyboard preview expired/);
 });
+
+test('pending AI edits preserve saved scene previews and a cancellation path',()=>{
+ const html=render({...saved(),operation:{id:'edit',state:'running'}});
+ assert.match(html,/Your saved scenes remain visible below/);
+ assert.match(html,/Water on the move/);
+ assert.match(html,/<svg/);
+ assert.match(html,/Cancel request/);
+ assert.doesNotMatch(html,/class="sb-skeleton"/);
+ assert.match(html,/<button[^>]*disabled[^>]*>Generate video/);
+});
