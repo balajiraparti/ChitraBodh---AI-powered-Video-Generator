@@ -70,11 +70,12 @@ function LibraryView({initial}){
   if(items.length)return <>
     <div className="library-heading"><h1>My videos</h1><Link href="/storyboards">Saved storyboards</Link><Link className="action" href="/create?new=1">Create a video</Link></div>
     {refreshError&&<p role="status">Could not refresh progress. Reconnecting…</p>}
-    <p>Videos are available for two hours after they are ready. Download before they expire.</p><ul className="project-list">{items.map(item=>{
+    <p>Videos are available for two hours after they are ready. Download before they expire.</p><ul className="project-list compact-library">{items.map(item=>{
       const state=item.state==='ready' && Date.parse(item.expiresAt)<=now?'expired':item.state;
       const status=state==='running'?(item.cancelRequested?'Stopping creation':stages[item.stage]||'Creating video'):labels[state]||state;
+      const title=Array.from(item.topic.replace(/\s+/g,' ').trim());
       const href=item.jobId?'/jobs/'+item.jobId:'/create?draft='+item.id;
-      return <li key={item.id}><div><small className="state-chip">{status}</small><h2>{item.topic}</h2><div className="library-frame">{state==='ready' && item.mediaUrl?<video preload="metadata" muted playsInline src={item.mediaUrl+"#t=0.1"}/>:<div className="frame-status"><span className="material-symbols-outlined" aria-hidden="true">{state==='expired'?'timer_off':state==='draft'?'edit_note':state==='failed'?'error':'hourglass_top'}</span><strong>{status}</strong><small>{state==='expired'?'The two-hour availability window has ended.':state==='draft'?'Your idea is saved.':'Your idea stays saved here.'}</small></div>}</div>
+      return <li key={item.id}><div><small className="state-chip">{status}</small><h2>{title.slice(0,110).join('')}{title.length>110?'…':''}</h2><div className="library-frame">{state==='ready' && item.mediaUrl?<video preload="metadata" muted playsInline src={item.mediaUrl+"#t=0.1"}/>:<div className="frame-status"><span className="material-symbols-outlined" aria-hidden="true">{state==='expired'?'timer_off':state==='draft'?'edit_note':state==='failed'?'error':'hourglass_top'}</span><strong>{status}</strong><small>{state==='expired'?'The two-hour availability window has ended.':state==='draft'?'Your idea is saved.':'Your idea stays saved here.'}</small></div>}</div>
         {item.expiresAt&&<p>{state==='expired'?'Expired':'Available until'} <time dateTime={item.expiresAt}>{item.expiresAt.slice(0,16).replace('T',' ')} UTC</time></p>}
       </div><Link href={href}>{state==='draft'?'Open draft':state==='ready'?'Review video':state==='expired'?'View expired video':'View job'}</Link></li>;
     })}</ul>

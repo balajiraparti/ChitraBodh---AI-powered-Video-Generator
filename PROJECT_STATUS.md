@@ -1,6 +1,6 @@
 # ChitraBodh project status
 
-Updated 30 November 2026. Use this file to choose the next feature and record what ships. The first dashboard milestone ends when a newly registered creator can sign in, enter a topic, and download their narrated vertical video without using a terminal.
+Updated 1 December 2026. Use this file to choose the next feature and record what ships. The first dashboard milestone ends when a newly registered creator can sign in, enter a topic, and download their narrated vertical video without using a terminal.
 
 ## Current baseline
 
@@ -284,3 +284,9 @@ Saved job 1892baa6-b078-4b28-94ce-384baeb146d4 automatically progressed from que
 Checks: 13 focused worker/media/storyboard regressions passed, two opt-in Atlas tests skipped. Live Atlas and Filebase verification above used the actual production job. Browser Download MP4 was invoked but the download-event tool timed out; a separately hashed browser download is not claimed. Browser playback and object existence are independently verified. Historical failures above remain evidence of prior states.
 
 Remaining: production multi-creator FIFO, crash recovery and cancellation walkthroughs are not newly signed off; provider reliability and Hobby worker quotas remain operational limits. Publishing is outside this verification. Keep generation enabled for testing; generation itself runs media cleanup between jobs. See docs/Vercel-Deployment.md for activation checks. Next: creator reviews the completed export and a full download lifecycle check before broader release.
+
+## 1 December 2026 — F10 compact My videos cards
+
+Reduced the library preview from a full-height 9:16 frame to a 136px preview with the video contained at its original aspect ratio. Desktop cards use a wider responsive grid; mobile cards use a 64 x 92px thumbnail beside the title and status. Topic summaries normalize whitespace and stop at 110 Unicode code points, with a two-line visual limit. The full topic remains saved and is available through Open draft. Status, expiry, pagination, progress polling and existing destination links are preserved. Card actions have a consistent footer and visible keyboard focus.
+
+Checks: TypeScript passed; five existing dashboard regression checks passed, one opt-in Atlas library test skipped. Production build passed. Desktop/mobile visual review remains pending. This checkpoint changes the My videos screen only; no saved storyboard content, providers or authentication settings change. Next: review the compact layout in the dev preview before production promotion.
