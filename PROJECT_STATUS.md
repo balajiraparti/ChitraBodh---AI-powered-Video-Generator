@@ -296,3 +296,9 @@ Checks: TypeScript passed; five existing dashboard regression checks passed, one
 Researched official Carbon, Material, W3C, web.dev and Motion guidance and prepared docs/design/Animation-Guidelines.md against Daylight Studio, Moving Chitra and the current dashboard. Specifies a restrained workspace style with a bounded homepage diagram sequence; tokens, component states, scene/export boundaries, truthful queue progress, accessibility, performance, failure handling, delivery slices and QA acceptance. External source links are included next to research findings; product timings are explicitly proposed choices.
 
 Documentation only: no animation package added or UI behavior changed. Checked document structure, local references and Git whitespace. Next: review direction, then implement slice A (tokens, reduced-motion behavior and compact library interactions) with desktop/mobile visual verification.
+
+## 1 December 2026 — F10 text-only cards
+
+Supersedes the earlier thumbnail layout: My videos cards now contain only status, a linked short title and a timestamp. Removed every video/placeholder preview and the separate footer action. Titles use the first nonempty topic line, capped at 72 Unicode code points and two visual lines; full ideas remain unchanged in storage. The title link has a full-card hit target and visible focus. Library responses now include createdAt for drafts and failed/cancelled jobs without a media expiry; ready/expired items retain their availability deadline. Desktop uses a compact responsive grid and phones use one column.
+
+Checks: production build and TypeScript passed; five existing dashboard regressions passed, opt-in Atlas library test skipped. Diff whitespace check passed. User screenshot reflects the older layout, and dev pushes are Preview builds; production promotion and browser visual verification remain pending. Next: promote the tested UI to the public project and verify short cards at desktop and phone widths.

@@ -70,27 +70,16 @@ section,.project-list li,.studio-note{border-color:var(--stroke)}
 #daylight .schedule-card { background:white; border:1px solid #bec9c4; border-radius:16px; padding:28px; margin:0; }
 #daylight .schedule-card h2 { margin-top:0; }
 
-/* Compact library cards: previews keep their portrait content without dictating card height. */
-.project-list.compact-library{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px;align-items:stretch}
-.compact-library li{min-width:0;padding:16px;gap:12px;justify-content:space-between}
-.compact-library li>div{display:flex;flex-direction:column;gap:10px;min-width:0}
-.compact-library .state-chip{align-self:flex-start;max-width:100%}
-.compact-library h2{font-size:17px;line-height:1.4;margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:2.8em}
-.compact-library .library-frame{aspect-ratio:auto;height:136px;width:100%;background:#f0eee8}
-.compact-library .library-frame video{object-fit:contain}
-.compact-library .frame-status{display:flex;align-items:center;justify-content:center;gap:10px;padding:16px}
-.compact-library .frame-status small{display:none}
-.compact-library .frame-status strong{font-size:14px;font-weight:500}
-.compact-library p{font-size:12px;margin:0;color:var(--muted)}
-.compact-library li>a{border-top:1px solid #e7ebe5;padding-top:8px;text-decoration:none;font-size:14px;font-weight:650;color:var(--forest);justify-content:space-between}
-.compact-library li>a::after{content:'→';font-size:18px}
-.compact-library li:focus-within{outline:2px solid var(--leaf);outline-offset:2px}
-@media(max-width:760px){
- .project-list.compact-library{grid-template-columns:1fr}
- .compact-library li>div{display:grid;grid-template-columns:64px minmax(0,1fr);gap:6px 12px;align-items:start}
- .compact-library .library-frame{grid-column:1;grid-row:1/4;height:92px;width:64px}
- .compact-library .frame-status{padding:8px}.compact-library .frame-status strong{display:none}
- .compact-library .state-chip,.compact-library h2,.compact-library p{grid-column:2;justify-self:start}
- .compact-library h2{min-height:0;font-size:16px}
- .compact-library li>a{width:100%;min-height:44px}
-}
+/* Text-only library cards; the title opens the existing draft or video route. */
+.project-list.compact-library{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:16px;align-items:stretch}
+.project-list.compact-library li{position:relative;min-width:0;padding:20px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:12px}
+.compact-library .state-chip{max-width:100%;font-size:12px;line-height:20px}
+.compact-library h2{font-size:17px;line-height:1.4;margin:0;min-height:2.8em;width:100%}
+.compact-library h2 a{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;min-height:0;color:var(--ink);text-decoration:none}
+.compact-library h2 a::after{content:'';position:absolute;inset:0;border-radius:16px}
+.compact-library h2 a:hover{color:var(--forest);text-decoration:underline;text-underline-offset:3px}
+.compact-library p{font-size:12px;line-height:1.5;margin:auto 0 0;color:var(--muted)}
+.compact-library li:focus-within{outline:2px solid var(--leaf);outline-offset:3px}
+.compact-library li[data-state=failed] .state-chip{background:#fff0ed;color:#9c3529}
+.compact-library li[data-state=expired] .state-chip,.compact-library li[data-state=cancelled] .state-chip{background:#f0eee8;color:var(--muted)}
+@media(max-width:600px){.project-list.compact-library{grid-template-columns:1fr;gap:12px}.project-list.compact-library li{padding:16px;gap:10px}.compact-library h2{min-height:0}}
