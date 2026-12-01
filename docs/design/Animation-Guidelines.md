@@ -1,7 +1,7 @@
 # Chitrabodh animation guidelines
 
 Date: 1 December 2026
-Status: Slices A and B implemented; browser acceptance and slices C–E remain pending.
+Status: Slices A–C implemented; browser acceptance and slices D–E remain pending.
 Audience: Product designers, frontend engineers and QA.
 Scope: Public homepage, creator dashboard, storyboard editor, generation progress and publishing screens. Generated MP4 animation remains governed by the renderer and approved storyboard; the relationship is defined below.
 
@@ -250,3 +250,11 @@ Selected scene artwork fades from 65% to full opacity over 180ms when the scene 
 Polling identical plan content no longer resets playback. Changing the selected scene or plan still pauses and resets the preview; hiding the browser tab pauses it, and unmounting cancels its animation frame. Playback remains explicit and silent. Pending edits keep saved scenes visible with a compact static notice and Cancel action instead of a large skeleton. Initial planning retains its static skeleton. Apply/discard feedback follows a successful server response; animation events never apply edits.
 
 Acceptance still requires a browser walkthrough: play through multiple polls; switch scenes rapidly; hide/show the tab; test reduced motion; apply/discard/cancel with slow or failed requests; confirm fields and keyboard focus remain stable. The existing backend candidate isolation and approved-plan validation remain unchanged.
+
+## 17. Implementation checkpoint — slice C
+
+Generation stage rows and markers transition only their colors over 180ms. Stable stage keys prevent polling from replaying entrances. A labeled Render progress bar accepts only server-reported integer percentages between 0 and 100 while actively animating; its scale settles to each value over 180ms. Queue, planning, narration, checking and uploading do not display fabricated percentages. The bar explicitly states that export checks and upload follow rendering.
+
+A decorative checkmark fades in over 240ms when a job that was active at page entry becomes succeeded with available media. Opening an already-ready job shows a static check. Playback and download remain immediately available; errors, cancellation and expiry have no exit delay. The status live region announces stage or terminal text, not every percentage. Reduced motion uses immediate final states. No polling schedule, worker behavior, media expiry or cancellation API changes.
+
+Automated coverage verifies valid/invalid percentages, no bar outside active rendering, no premature Ready at 100%, static check on an initially ready page, offline queue messaging and expired media removal. Browser checks for completion during polling, reconnects, reduced motion and mobile layout remain required before visual sign-off.

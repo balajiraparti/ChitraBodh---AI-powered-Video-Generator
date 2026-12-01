@@ -81,3 +81,26 @@ html[data-motion="reduce"] #daylight .compact-library > li { transform: none; }
   .sb-scene-reveal, .sb-candidate-reveal { animation: none; }
 }
 html[data-motion="reduce"] :is(.sb-scene-reveal, .sb-candidate-reveal) { animation: none; }
+
+/* Server-driven generation feedback. Queued work has no moving indicator. */
+.render-progress { margin: 20px 0; }
+.render-progress p { margin-bottom: 8px; }
+.render-progress-track { height: 6px; overflow: hidden; border-radius: 3px; background: #e3eee7; }
+.render-progress-track > span { display: block; height: 100%; background: var(--leaf); transform-origin: left center; }
+.render-progress small { display: block; margin-top: 8px; color: var(--muted); }
+.ready-check { display: inline-grid; place-items: center; width: 36px; height: 36px; margin-bottom: 16px; border-radius: 50%; background: #e3eee7; color: var(--forest); opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .generation-progress :is(li, .stage-marker) {
+    transition: background-color var(--motion-base) var(--motion-ease-standard), color var(--motion-base) var(--motion-ease-standard);
+  }
+  html:not([data-motion="reduce"]) .render-progress-track > span {
+    transition: transform var(--motion-base) var(--motion-ease-linear);
+  }
+  html:not([data-motion="reduce"]) .ready-check-enter {
+    animation: sb-reveal var(--motion-enter) var(--motion-ease-standard);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ready-check-enter { animation: none; }
+}
+html[data-motion="reduce"] .ready-check-enter { animation: none; }

@@ -81,3 +81,25 @@ test('queued status reports missing and expired workers without exposing lease d
   if(!status.workerAvailable){assert.match(html,/Processing service offline/);assert.doesNotMatch(html,/We’ll keep working|In progress/);assert.match(html,/Cancel creation/);}
  }
 });
+
+
+test('render progress is measured and never implies ready before upload succeeds',()=>{
+ const base={state:'running',stage:'animating',statusUrl:'/api/v1/jobs/test'};
+ const html=renderToStaticMarkup(<Job initial={{...base,renderPercent:100}}/>);
+ assert.match(html,/role="progressbar"/);
+ assert.match(html,/aria-valuenow="100"/);
+ assert.match(html,/Export checks and upload follow rendering/);
+ assert.doesNotMatch(html,/Your video is ready|Download MP4|ready-check/);
+ for(const value of [-1,101,NaN,25.5,null]){
+  assert.doesNotMatch(renderToStaticMarkup(<Job initial={{...base,renderPercent:value}}/>),/role="progressbar"/);
+ }
+ for(const stage of ['queued','uploading','finishing']){
+  assert.doesNotMatch(renderToStaticMarkup(<Job initial={{...base,stage,renderPercent:100}}/>),/role="progressbar"/);
+ }
+ for(const state of ['failed','cancelled']){
+  assert.doesNotMatch(renderToStaticMarkup(<Job initial={{...base,state,renderPercent:50}}/>),/role="progressbar"|ready-check/);
+ }
+ const ready=renderToStaticMarkup(<Job initial={{state:'succeeded',mediaAvailable:true}}/>);
+ assert.match(ready,/class="ready-check"/);
+ assert.doesNotMatch(ready,/ready-check-enter/);
+});
