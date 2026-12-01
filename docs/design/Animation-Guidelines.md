@@ -1,8 +1,8 @@
 # Chitrabodh animation guidelines
 
-Date: 1 December 2026  
-Status: Proposed design specification; implementation not included in this checkpoint.  
-Audience: Product designers, frontend engineers and QA.  
+Date: 1 December 2026
+Status: Proposed design specification; implementation not included in this checkpoint.
+Audience: Product designers, frontend engineers and QA.
 Scope: Public homepage, creator dashboard, storyboard editor, generation progress and publishing screens. Generated MP4 animation remains governed by the renderer and approved storyboard; the relationship is defined below.
 
 ## 1. Recommended direction
