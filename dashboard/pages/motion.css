@@ -131,3 +131,40 @@ html[data-motion="reduce"] .ready-check-enter { animation: none; }
 }
 @keyframes idea-frame-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes idea-content-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Scroll journey: readable at every position; only the connector is drawn. */
+#daylight .stitch-home .understanding-thread { --thread-progress: 1; padding: 48px 0 72px; border-top: 1px solid var(--stroke); }
+.thread-heading { max-width: 620px; margin-bottom: 36px; }
+.thread-heading h2 { font-size: clamp(30px,4vw,48px); line-height: 1.15; margin: 12px 0!important; }
+.thread-heading small { display: block; margin-top: 12px; color: var(--muted); }
+.thread-journey { position: relative; padding-left: 76px; }
+.thread-line { position: absolute; left: 8px; top: 0; width: 40px; height: 100%; overflow: visible; }
+.thread-line path { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.thread-track { stroke: var(--stroke); }
+.thread-ink { stroke: var(--forest); stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--thread-progress)); }
+.thread-stop { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center; min-height: 260px; padding: 28px 0; border-bottom: 1px solid #d9ded6; }
+.thread-stop:last-child { border-bottom: 0; }
+.thread-node { position: absolute; left: -66px; top: 40px; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--stroke); border-radius: 50%; background: var(--paper); font-size: 12px; color: var(--muted); }
+.thread-stop[data-reached=true] .thread-node { background: var(--forest); color: white; border-color: var(--forest); }
+.thread-label { font-size: 11px; letter-spacing: .12em; color: var(--forest); }
+.thread-stop h3 { font-size: clamp(22px,2.5vw,30px); line-height: 1.25; margin: 10px 0!important; }
+.thread-stop p { max-width: 38ch; margin-bottom: 16px!important; }
+.thread-topic { border: 1px solid var(--stroke); border-radius: 16px; padding: 28px; display: flex; align-items: center; gap: 24px; background: white; }
+.thread-topic>span:first-child { font-family: Instrument,serif; font-size: 72px; color: var(--forest); }
+.thread-scenes { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+.thread-scenes>div { aspect-ratio: 3/4; border: 1px solid var(--stroke); border-radius: 12px; background: white; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+.thread-scenes svg { width: 80%; fill: none; stroke: var(--forest); stroke-width: 2; stroke-linecap: round; }
+.thread-output { position: relative; justify-self: center; }
+.thread-phone { width: 125px; aspect-ratio: 9/16; border: 2px solid var(--forest); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; background: #edf2eb; color: var(--forest); }
+.thread-phone svg { fill: none; stroke: var(--forest); stroke-width: 2; }
+.thread-finish { position: absolute; right: -14px; top: 12px; width: 30px; height: 30px; border-radius: 50%; background: #f0b51f; color: var(--forest); display: grid; place-items: center; }
+@media(max-width:640px) {
+ .thread-journey { padding-left: 50px; }
+ .thread-line { left: 0; width: 28px; }
+ .thread-node { left: -50px; width: 30px; height: 30px; }
+ .thread-stop { grid-template-columns: minmax(0,1fr); gap: 20px; padding: 28px 0; }
+ .thread-topic { padding: 18px; gap: 14px; }
+ .thread-scenes { max-width: 360px; }
+}
+@media(prefers-reduced-motion:reduce) { .thread-ink { stroke-dashoffset: 0; } }
+html[data-motion=reduce] .thread-ink { stroke-dashoffset: 0; }

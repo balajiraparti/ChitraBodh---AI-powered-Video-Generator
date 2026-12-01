@@ -1,6 +1,6 @@
 import {useRef,useState} from 'react';
 import StitchIllustration from '../components/StitchIllustration';
-import IdeaSequence from '../components/IdeaSequence';
+import UnderstandingThread from '../components/UnderstandingThread';
 function SearchDiagram({onExpand}){return <div className="search-diagram"><h2>Linear search</h2><p>Find 2, starting at index 0.</p><div className="array">{[4,7,2,9].map((n,i)=><span key={n}>{n}<small>{['×','×','✓',''][i]}</small></span>)}</div>{onExpand && <button onClick={onExpand}>Expand preview</button>}</div>}
 export default function Home(){const [search,setSearch]=useState(false);const dialog=useRef(null);return <div className="stitch-home"><section className="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-start mb-24">
 
@@ -35,7 +35,7 @@ export default function Home(){const [search,setSearch]=useState(false);const di
 </div>
 
 </div>
-<IdeaSequence/>
+
 </div>
 
 <div className="lg:col-span-5 flex flex-col items-center lg:items-end justify-center">
@@ -67,7 +67,7 @@ export default function Home(){const [search,setSearch]=useState(false);const di
 <div className="py-1 px-3 bg-surface-container text-center border-t border-brand-stroke"><span className="text-[10px] font-mono text-brand-muted">Topic: Explain {search?"linear search":"the water cycle"} • 9:16 vertical explainer</span></div>
 </div>
 </div>
-</section><section className="pt-8 pb-16 border-t border-brand-stroke" id="how-it-works">
+</section><UnderstandingThread/><section className="pt-8 pb-16 border-t border-brand-stroke" id="how-it-works">
 
 <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-4">
 <div>
