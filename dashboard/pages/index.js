@@ -1,5 +1,6 @@
 import {useRef,useState} from 'react';
 import StitchIllustration from '../components/StitchIllustration';
+import IdeaSequence from '../components/IdeaSequence';
 function SearchDiagram({onExpand}){return <div className="search-diagram"><h2>Linear search</h2><p>Find 2, starting at index 0.</p><div className="array">{[4,7,2,9].map((n,i)=><span key={n}>{n}<small>{['×','×','✓',''][i]}</small></span>)}</div>{onExpand && <button onClick={onExpand}>Expand preview</button>}</div>}
 export default function Home(){const [search,setSearch]=useState(false);const dialog=useRef(null);return <div className="stitch-home"><section className="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-start mb-24">
 
@@ -34,6 +35,7 @@ export default function Home(){const [search,setSearch]=useState(false);const di
 </div>
 
 </div>
+<IdeaSequence/>
 </div>
 
 <div className="lg:col-span-5 flex flex-col items-center lg:items-end justify-center">

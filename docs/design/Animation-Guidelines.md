@@ -1,7 +1,7 @@
 # Chitrabodh animation guidelines
 
 Date: 1 December 2026
-Status: Slices A–C implemented; browser acceptance and slices D–E remain pending.
+Status: Slices A–C and the slice D homepage illustration implemented; remaining browser acceptance, real sample-video playback and slice E remain pending.
 Audience: Product designers, frontend engineers and QA.
 Scope: Public homepage, creator dashboard, storyboard editor, generation progress and publishing screens. Generated MP4 animation remains governed by the renderer and approved storyboard; the relationship is defined below.
 
@@ -258,3 +258,11 @@ Generation stage rows and markers transition only their colors over 180ms. Stabl
 A decorative checkmark fades in over 240ms when a job that was active at page entry becomes succeeded with available media. Opening an already-ready job shows a static check. Playback and download remain immediately available; errors, cancellation and expiry have no exit delay. The status live region announces stage or terminal text, not every percentage. Reduced motion uses immediate final states. No polling schedule, worker behavior, media expiry or cancellation API changes.
 
 Automated coverage verifies valid/invalid percentages, no bar outside active rendering, no premature Ready at 100%, static check on an initially ready page, offline queue messaging and expired media removal. Browser checks for completion during polling, reconnects, reduced motion and mobile layout remain required before visual sign-off.
+
+## 18. Implementation checkpoint — homepage illustration
+
+IdeaSequence renders a bounded water-cycle storyboard illustration beneath the homepage topic prompt. Three frames, sunlight/cloud/rain diagrams, connectors and a final check settle over 1.6 seconds. It starts once on entering view; Replay explicitly restarts it and Stop immediately shows the finished artwork. Leaving the viewport or hiding the tab stops the sequence without replaying on return. Timers, observer and listeners clean up on unmount. The SVG has an accessible description and always-readable scene labels.
+
+The server-rendered fallback is the complete static image. OS reduced motion disables playback and CSS effects; preference changes stop active motion. Missing IntersectionObserver leaves a static illustration with explicit Replay available after initialization. No external assets, animation library, audio or provider calls were added. Existing illustrated topic previews remain separate. Real generated sample-video playback is still pending and is not claimed by this illustration.
+
+Verified in local Brave: rendered desktop composition, Replay, Stop, and data-playing=false with the completed still. Production build, TypeScript, six dashboard checks and one static-fallback test passed. Phone layouts, live OS-preference changes, hidden-tab/offscreen behavior and performance recordings remain to be verified in a browser.
