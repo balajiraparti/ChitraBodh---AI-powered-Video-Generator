@@ -290,3 +290,9 @@ Remaining: production multi-creator FIFO, crash recovery and cancellation walkth
 Reduced the library preview from a full-height 9:16 frame to a 136px preview with the video contained at its original aspect ratio. Desktop cards use a wider responsive grid; mobile cards use a 64 x 92px thumbnail beside the title and status. Topic summaries normalize whitespace and stop at 110 Unicode code points, with a two-line visual limit. The full topic remains saved and is available through Open draft. Status, expiry, pagination, progress polling and existing destination links are preserved. Card actions have a consistent footer and visible keyboard focus.
 
 Checks: TypeScript passed; five existing dashboard regression checks passed, one opt-in Atlas library test skipped. Production build passed. Desktop/mobile visual review remains pending. This checkpoint changes the My videos screen only; no saved storyboard content, providers or authentication settings change. Next: review the compact layout in the dev preview before production promotion.
+
+## 1 December 2026 — Product motion guideline
+
+Researched official Carbon, Material, W3C, web.dev and Motion guidance and prepared docs/design/Animation-Guidelines.md against Daylight Studio, Moving Chitra and the current dashboard. Specifies a restrained workspace style with a bounded homepage diagram sequence; tokens, component states, scene/export boundaries, truthful queue progress, accessibility, performance, failure handling, delivery slices and QA acceptance. External source links are included next to research findings; product timings are explicitly proposed choices.
+
+Documentation only: no animation package added or UI behavior changed. Checked document structure, local references and Git whitespace. Next: review direction, then implement slice A (tokens, reduced-motion behavior and compact library interactions) with desktop/mobile visual verification.
