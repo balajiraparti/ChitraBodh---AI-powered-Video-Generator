@@ -168,3 +168,49 @@ html[data-motion="reduce"] .ready-check-enter { animation: none; }
 }
 @media(prefers-reduced-motion:reduce) { .thread-ink { stroke-dashoffset: 0; } }
 html[data-motion=reduce] .thread-ink { stroke-dashoffset: 0; }
+
+/* Stack → story → screen. Static layout is the default and keyboard fallback. */
+.assembly-pin { width: 100%; }
+.understanding-thread .thread-heading { max-width: 760px; }
+.understanding-thread .thread-journey { padding: 0; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 30px; }
+.understanding-thread .thread-stop { display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; min-width: 0; min-height: 410px; padding: 24px; border: 1px solid var(--stroke); border-radius: 18px; background: white; gap: 20px; z-index: 2; }
+.understanding-thread .thread-stop:first-of-type { z-index: 4; }
+.understanding-thread .thread-stop:nth-of-type(2) { z-index: 3; }
+.understanding-thread .thread-node { position: static; width: 36px; height: 36px; flex-shrink: 0; }
+.understanding-thread .thread-stop h3 { font-size: 23px; }
+.understanding-thread .thread-topic { padding: 12px; gap: 12px; background: var(--paper); }
+.understanding-thread .thread-topic>span:first-child { font-size: 42px; }
+.understanding-thread .thread-phone { width: 80px; font-size: 10px; }
+.understanding-thread .thread-output { align-self: center; }
+.understanding-thread .thread-scenes { gap: 6px; }
+.understanding-thread .thread-scenes small { font-size: 11px; }
+.assembly-connectors { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
+.assembly-path { fill: none; stroke: var(--forest); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1; }
+.assembly-spark { fill: var(--leaf); opacity: 0; }
+.assembly-particles { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.assembly-token { position: absolute; left: 0; top: 0; width: 56px; text-align: center; padding: 8px 2px; background: #edf2eb; border: 1px solid var(--leaf); border-radius: 8px; font-size: 11px; color: var(--forest); opacity: 0; }
+.understanding-thread .thread-finish { opacity: var(--assembly-finish,1); }
+@media(min-width:900px) and (min-height:700px) and (prefers-reduced-motion:no-preference) {
+ html:not([data-motion=reduce]) #daylight .stitch-home .understanding-thread[data-animated=true] { height: 240svh; padding: 0; }
+ .understanding-thread[data-animated=true] .assembly-pin { position: sticky; top: 0; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 24px 0; }
+ .understanding-thread[data-animated=true] .thread-heading { margin-bottom: 16px; max-width: 100%; }
+ .understanding-thread[data-animated=true] .thread-heading h2 { font-size: 36px; }
+ .understanding-thread[data-animated=true] .thread-stop { min-height: 380px; gap: 10px; padding: 18px; }
+ .understanding-thread[data-animated=true] .thread-stop h3 { font-size: 21px; }
+ .understanding-thread[data-animated=true] .thread-stop p { font-size: 14px; margin-bottom: 10px!important; }
+ .understanding-thread[data-animated=true] .thread-phone { width: 65px; }
+ .understanding-thread[data-animated=true] .thread-scenes>div { aspect-ratio: 1; }
+ .understanding-thread[data-animated=true] .thread-stop { transition: border-color 120ms var(--motion-ease-standard); }
+ .understanding-thread[data-animated=true] .thread-stop[data-reached=true] { border-color: var(--leaf); }
+}
+@media(max-width:899px) {
+ .understanding-thread .thread-journey { grid-template-columns: 1fr; gap: 24px; }
+ .understanding-thread .thread-stop { min-height: 0; transform: none!important; }
+ .assembly-connectors,.assembly-particles { display: none; }
+ .understanding-thread .thread-scenes { max-width: 340px; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .understanding-thread .thread-stop { transform: none!important; }
+ .assembly-particles { display: none; }
+}
+html[data-motion=reduce] .understanding-thread .thread-stop { transform: none!important; }

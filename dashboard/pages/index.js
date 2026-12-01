@@ -69,20 +69,6 @@ export default function Home(){const [search,setSearch]=useState(false);const di
 </div>
 </section><UnderstandingThread/><section className="pt-8 pb-16 border-t border-brand-stroke" id="how-it-works">
 
-<div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-4">
-<div>
-<span className="text-label-sm font-label-sm text-primary uppercase tracking-wider font-semibold block mb-2">Synthesis Methodology</span>
-<h2 className="text-headline-lg font-headline-lg text-brand-ink tracking-tight">
-            One topic. Three simple steps.
-          </h2>
-</div>
-<p className="text-body-md font-body-md text-brand-muted max-w-md">
-          A predictable pipeline built to translate raw instructional drafts into highly legible, structured explanations.
-        </p>
-</div>
-
-<div className="relative grid grid-cols-1 md:grid-cols-3 gap-6"><div className="hidden md:block absolute top-7 left-12 right-12 h-0.5 bg-brand-stroke z-0"></div><div className="relative z-10 bg-surface-container-lowest p-6 rounded-2xl border border-brand-stroke flex flex-col hover:border-outline transition-colors"><div className="flex items-center justify-between mb-5"><div className="w-10 h-10 rounded-xl bg-surface-container-low border border-brand-stroke flex items-center justify-center font-mono font-bold text-brand-ink text-sm">01</div><span aria-hidden="true" className="material-symbols-outlined text-primary text-[22px]" data-icon="edit_note">edit_note</span></div><h3 className="text-headline-md font-headline-md text-brand-ink mb-2 text-lg">1. Share your topic</h3><p className="text-body-md font-body-md text-secondary leading-relaxed mb-4">Type in any concept, lesson, or question in plain language. No complex prompting needed.</p><div className="mt-auto pt-3 border-t border-brand-stroke text-label-sm font-label-sm text-brand-muted font-mono">Step 1: Your topic</div></div><div className="relative z-10 bg-surface-container-lowest p-6 rounded-2xl border border-brand-stroke flex flex-col hover:border-outline transition-colors"><div className="flex items-center justify-between mb-5"><div className="w-10 h-10 rounded-xl bg-surface-container-low border border-brand-stroke flex items-center justify-center font-mono font-bold text-brand-ink text-sm">02</div><span aria-hidden="true" className="material-symbols-outlined text-primary text-[22px]" data-icon="draw">draw</span></div><h3 className="text-headline-md font-headline-md text-brand-ink mb-2 text-lg">2. Clear visual diagrams</h3><p className="text-body-md font-body-md text-secondary leading-relaxed mb-4">Clear step-by-step visuals and diagrams are organized to match the explanation naturally.</p><div className="mt-auto pt-3 border-t border-brand-stroke text-label-sm font-label-sm text-brand-muted font-mono">Step 2: Visual outline</div></div><div className="relative z-10 bg-surface-container-lowest p-6 rounded-2xl border border-brand-stroke flex flex-col hover:border-outline transition-colors"><div className="flex items-center justify-between mb-5"><div className="w-10 h-10 rounded-xl bg-surface-container-low border border-brand-stroke flex items-center justify-center font-mono font-bold text-brand-ink text-sm">03</div><span aria-hidden="true" className="material-symbols-outlined text-primary text-[22px]" data-icon="smartphone">smartphone</span></div><h3 className="text-headline-md font-headline-md text-brand-ink mb-2 text-lg">3. Preview and export</h3><p className="text-body-md font-body-md text-secondary leading-relaxed mb-4">Review the vertical explainer video and share it across classrooms, mobile feeds, or presentations.</p><div className="mt-auto pt-3 border-t border-brand-stroke text-label-sm font-label-sm text-brand-muted font-mono">Step 3: Ready to share</div></div></div>
-
 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12 pt-8 border-t border-brand-stroke">
 <div className="flex items-start gap-3">
 <div className="mt-1 text-primary">

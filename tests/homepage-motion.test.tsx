@@ -16,7 +16,7 @@ test('homepage illustration is readable before hydration without autoplay or hid
 });
 
 // @ts-ignore Dashboard component is JSX.
-import UnderstandingThread,{threadProgress} from '../dashboard/components/UnderstandingThread';
+import UnderstandingThread,{threadProgress,assemblyPhase} from '../dashboard/components/UnderstandingThread';
 test('scroll thread is bounded, reversible and has a complete static fallback',()=>{
  assert.equal(threadProgress(1000,900,800),0);
  assert.equal(threadProgress(-900,900,800),1);
@@ -26,4 +26,11 @@ test('scroll thread is bounded, reversible and has a complete static fallback',(
  assert.match(html,/YOUR IDEA/);assert.match(html,/YOUR STORYBOARD/);assert.match(html,/YOUR EXPLAINER/);
  assert.match(html,/pathLength="1"/);assert.match(html,/Create your explainer/);
  assert.doesNotMatch(html,/opacity:0|display:none/);
+});
+
+test('assembly stages stagger and remain reversible without timer queues',()=>{
+ assert.equal(assemblyPhase(0,.1,.4),0);assert.equal(assemblyPhase(1,.1,.4),1);
+ assert.ok(assemblyPhase(.25,.08,.36)>assemblyPhase(.25,.17,.45));
+ assert.ok(assemblyPhase(.7,.66,.87)>assemblyPhase(.68,.66,.87));
+ assert.ok(Math.abs(assemblyPhase(.25,.1,.4)-.5)<1e-10);
 });
