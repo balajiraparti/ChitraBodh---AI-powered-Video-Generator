@@ -1,0 +1,64 @@
+/* UI motion only. Never target the scene canvas or exported video timeline. */
+:root {
+  --motion-instant: 0ms;
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-enter: 240ms;
+  --motion-feature: 360ms;
+  --motion-ease-standard: cubic-bezier(.2, 0, 0, 1);
+  --motion-ease-exit: cubic-bezier(.4, 0, 1, 1);
+  --motion-ease-linear: linear;
+}
+
+/* Static by default, including server rendering and unsupported media queries.
+   Override imported Stitch transition utilities only on interface controls. */
+#daylight :is(button, a.action, nav a, .account-link),
+#daylight .compact-library > li {
+  transition: none;
+}
+
+#daylight .compact-library > li:focus-within {
+  border-color: var(--leaf);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #daylight .compact-library > li:hover {
+    border-color: var(--leaf);
+  }
+  #daylight :is(button.action, a.action):not(:disabled):not([aria-disabled="true"]):hover {
+    background-color: var(--forest);
+  }
+  #daylight nav a:not([aria-current]):hover {
+    background-color: #edf2eb;
+  }
+}
+
+/* Effects are opt-in to the OS preference. No timers, entrance replay on
+   polling, layout changes, or animation events that drive business state. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) #daylight :is(button, a.action, nav a, .account-link):not(:disabled):not([aria-disabled="true"]) {
+    transition-property: background-color, border-color, color;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--motion-ease-standard);
+  }
+  html:not([data-motion="reduce"]) #daylight .compact-library > li {
+    transition: transform var(--motion-fast) var(--motion-ease-standard),
+      border-color var(--motion-fast) var(--motion-ease-standard);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    html:not([data-motion="reduce"]) #daylight .compact-library > li:hover {
+      transform: translateY(-2px);
+    }
+  }
+}
+
+/* Disabled controls and focus feedback must settle immediately. OS changes
+   during the session apply without JS or a reload. The data attribute is a
+   hook for the future device-local preference, not a persisted setting yet. */
+#daylight :is(button:disabled, [aria-disabled="true"]) {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #daylight .compact-library > li { transform: none; }
+}
+html[data-motion="reduce"] #daylight .compact-library > li { transform: none; }

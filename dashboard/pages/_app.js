@@ -5,6 +5,7 @@ import './shell.css';
 import './stitch-utilities.css';
 import './daylight.css';
 import './storyboard.css';
+import './motion.css';
 
 const destinations = [['/dashboard', 'My videos'], ['/create', 'Create video'], ['/scheduled', 'Scheduled posts'], ['/settings', 'Settings']];
 export default function Workspace({ Component, pageProps }) {

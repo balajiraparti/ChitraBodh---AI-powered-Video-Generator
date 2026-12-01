@@ -1,7 +1,7 @@
 # Chitrabodh animation guidelines
 
 Date: 1 December 2026
-Status: Proposed design specification; implementation not included in this checkpoint.
+Status: Design specification with slice A implemented in dashboard/pages/motion.css; browser acceptance and slices B–E remain pending.
 Audience: Product designers, frontend engineers and QA.
 Scope: Public homepage, creator dashboard, storyboard editor, generation progress and publishing screens. Generated MP4 animation remains governed by the renderer and approved storyboard; the relationship is defined below.
 
@@ -231,3 +231,14 @@ Capture before/after desktop and mobile recordings, a reduced-motion recording, 
 Each animated component specification must name: user intent; trigger; start/end states; duration/easing tokens; maximum displacement; reduced-motion replacement; focus behavior; loading/error/cancel states; mobile behavior; data source of truth; interruption handling; and acceptance evidence. Include an annotated still plus a short normal/reduced-motion recording. Avoid descriptions such as “make it smooth” without measurable behavior.
 
 For Stitch prompts: “Use Chitrabodh Daylight Studio, warm paper and forest green, compact stable cards, restrained 120–240ms interactions, no bounce or glow. Show default, hover/focus, pending, success and error states. Keep layout usable with motion disabled. Show static storyboard scenes with explicit playback controls.” Static design screens are references for these states; they do not prove runtime animation behavior.
+
+## 15. Implementation checkpoint — slice A
+
+`dashboard/pages/_app.js` imports `motion.css` after existing styles. The pipeline is CSS tokens → explicitly scoped component transitions → OS preference gate → immediate static fallback. No animation library, event handlers, frame loop or backend change is introduced.
+
+- Buttons, action links, account links and navigation transition only background, border and text colors in 120ms. Disabled controls have no transition.
+- Compact library cards transition their border and translate vertically by at most 2px on fine-pointer hover. Card dimensions, content and focus outlines do not animate. Pagination and polling have no entrance animation to replay.
+- Reduced motion is respected before hydration and when the OS preference changes. The future `html[data-motion="reduce"]` hook also disables these transitions, but this checkpoint does not add a Settings preference.
+- Scope excludes `.sb-canvas` and generated scene contents. Exported video timing remains independent. No queue progress or completion is synthesized.
+
+Before release, verify mouse hover, touch, keyboard focus, live reduced-motion changes, 320/390/1280px layouts and pagination in a browser. Slices B–E retain their separate finish conditions above; do not report the entire motion specification as delivered by this foundation.
