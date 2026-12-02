@@ -1,19 +1,30 @@
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
+import { useEffect } from 'react';
 import './shell.css';
 import './stitch-utilities.css';
 import './daylight.css';
 import './storyboard.css';
 import './motion.css';
+import './accessibility.css';
 
 const destinations = [['/dashboard', 'My videos'], ['/create', 'Create video'], ['/scheduled', 'Scheduled posts'], ['/settings', 'Settings']];
 export default function Workspace({ Component, pageProps }) {
-  const { pathname } = useRouter();
+  const { pathname, events } = useRouter();
+  useEffect(()=>{
+    const focusContent=(url,{shallow}={})=>{
+      if(shallow || url.includes('#'))return;
+      document.getElementById('content')?.focus();
+    };
+    events.on('routeChangeComplete',focusContent);
+    return()=>events.off('routeChangeComplete',focusContent);
+  },[events]);
   const publicPage = ['/', '/preview', '/sign-in'].includes(pathname);
+  const pageTitles={'/jobs/[id]':'Video progress and review','/storyboards':'Saved storyboards','/storyboards/[id]':'Storyboard studio','/publish/[id]':'Publish video','/preview':'Workspace preview'};
   const current = destinations.find(([url]) => url === pathname);
   return <div id="daylight">
-    <Head><title>{current?.[1] || (pathname === '/sign-in' ? 'Sign in' : 'Educational explainers')} · Chitrabodh</title><link rel="icon" type="image/svg+xml" href="/favicon.svg" /><meta name="viewport" content="width=device-width, initial-scale=1" /></Head>
+    <Head><title>{current?.[1] || pageTitles[pathname] || (pathname === '/sign-in' ? 'Sign in' : 'Educational explainers')} · Chitrabodh</title><link rel="icon" type="image/svg+xml" href="/favicon.svg" /><meta name="viewport" content="width=device-width, initial-scale=1" /></Head>
     <a className="skip" href="#content">Skip to content</a>
     <header><Link className="brand" href="/"><img src="/moving-chitra.svg" width="54" height="40" alt="" />Chitrabodh</Link>{!publicPage && <span className="studio-tag">Studio</span>}
       {publicPage && pathname !== '/sign-in' && <div className="entry"><Link href="/sign-in">Sign in</Link></div>}

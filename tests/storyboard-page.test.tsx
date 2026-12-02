@@ -33,3 +33,17 @@ test('pending AI edits preserve saved scene previews and a cancellation path',()
  assert.doesNotMatch(html,/class="sb-skeleton"/);
  assert.match(html,/<button[^>]*disabled[^>]*>Generate video/);
 });
+
+// @ts-ignore Dashboard component is JSX.
+import StoryboardPreview from '../dashboard/components/StoryboardPreview';
+test('scene preview exposes stable text and scene-specific controls instead of raw animated internals',()=>{
+ const html=renderToStaticMarkup(<StoryboardPreview plan={demoPlan} sceneIndex={1}/>);
+ assert.match(html,/role="img" aria-label="Scene 2:/);
+ assert.match(html,/class="sb-canvas" aria-hidden="true"/);
+ assert.match(html,/Play silent preview — Scene 2:/);
+ assert.match(html,/Scene preview time — Scene 2:/);
+ assert.match(html,/aria-valuetext="0 of/);
+ assert.match(html,/Read scene text/);
+ assert.ok(html.includes(demoPlan.scenes[1].narration));
+ assert.match(html,/Diagram labels: /);
+});

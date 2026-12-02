@@ -1,0 +1,14 @@
+/* Keep keyboard targets clear of the fixed mobile navigation. */
+html { scroll-padding-block: 24px 110px; }
+#daylight :is(a,button,input,select,textarea,summary,[tabindex]) { scroll-margin-block: 24px 110px; }
+#daylight :focus-visible { outline: 3px solid var(--forest); outline-offset: 4px; }
+#daylight .skip:focus { z-index: 100; }
+#daylight .sb-playbar button,#daylight .sb-playbar input,
+#daylight .stitch-home button { min-height: 44px; }
+.scene-text-alternative { margin-top: 10px; font-size: 13px; }
+.scene-text-alternative summary { cursor: pointer; min-height: 44px; display: list-item; padding: 10px 0; }
+.scene-text-alternative p { line-height: 1.65; }
+@media (forced-colors: active) {
+ #daylight :focus-visible { outline-color: Highlight; }
+ #daylight :is(button,.action,.state-chip,.stage-marker) { border: 1px solid ButtonText; }
+}

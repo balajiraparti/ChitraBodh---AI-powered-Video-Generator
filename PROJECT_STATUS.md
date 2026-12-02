@@ -1,6 +1,16 @@
 # ChitraBodh project status
 
-Updated 1 December 2026. Use this file to choose the next feature and record what ships. The first dashboard milestone ends when a newly registered creator can sign in, enter a topic, and download their narrated vertical video without using a terminal.
+Updated 2 December 2026. Use this file to choose the next feature and record what ships. The first dashboard milestone ends when a newly registered creator can sign in, enter a topic, and download their narrated vertical video without using a terminal.
+
+## 2 December accessibility checkpoint
+
+Status: initial source audit and first remediation implemented; full WCAG 2.2 AA evaluation pending. See [accessibility audit and delivery plan](docs/Accessibility-Audit-and-Plan.md) for findings, disability impacts, acceptance criteria and proposed 2–16 December milestones with accountable roles to assign.
+
+- Added document language, descriptive route titles and main-content focus after client navigation, a named homepage preview dialog, scene-specific preview controls and expandable scene text, larger control targets, forced-colors/focus treatment and associated password guidance.
+- Completed the pending homepage CTA adjustment: Create your explainer sits beneath the moving cards, with a 44px target; focusing it no longer changes the assembly layout.
+- Evidence: TypeScript passed; 13 existing focused page/homepage regressions passed; storyboard suite then passed all 5 tests including the new accessible preview regression. Production dashboard build and diff whitespace check passed.
+- Remaining gaps: actual screen-reader and keyboard end-to-end verification, mobile zoom/reflow, measured contrast, complete diagram descriptions, selectable caption tracks/transcripts, audio-description review and timing/polling review. The previous local browser tab was no longer available for this checkpoint; source/render tests do not replace browser or disabled-user testing. No production deployment or full conformance claim.
+- Next: QA accessibility lead and frontend engineer validate navigation, dialogs and scene review with assistive technology on 3–4 December; product lead assigns named owners and confirms the proposed schedule.
 
 ## Current baseline
 

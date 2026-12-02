@@ -214,3 +214,8 @@ html[data-motion=reduce] .thread-ink { stroke-dashoffset: 0; }
  .assembly-particles { display: none; }
 }
 html[data-motion=reduce] .understanding-thread .thread-stop { transform: none!important; }
+
+.assembly-cta { position: relative; z-index: 6; text-align: center; padding-top: 20px; flex-shrink: 0; }
+#daylight .assembly-cta p { margin: 0 0 10px; font-size: 14px; color: var(--muted); }
+.assembly-cta .action { justify-content: center; gap: 12px; min-height: 44px; }
+@media(max-width:640px) { .assembly-cta .action { width: 100%; } }
