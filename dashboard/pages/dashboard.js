@@ -34,6 +34,7 @@ function LibraryView({initial}){
     if(!activeIds)return;
     let stopped=false,timer;
     async function refresh(){
+      if(document.hidden){timer=setTimeout(refresh,4000);return;}
       try{
         const updates=await Promise.all(activeIds.split(',').map(async id=>{
           const response=await fetch('/api/v1/jobs/'+id);

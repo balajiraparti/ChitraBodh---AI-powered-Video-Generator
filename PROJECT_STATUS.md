@@ -14,6 +14,14 @@ Status: initial source audit and first remediation implemented; full WCAG 2.2 AA
 
 ## Current baseline
 
+### 2 December usability checkpoint
+
+- Status: source-based usability assessment and first improvements implemented. [Assessment and rollout plan](docs/Usability-Assessment-and-Plan.md) records findings, prior user feedback, priorities, mobile/performance targets, role owners, a proposed 2–16 December schedule and ongoing task testing.
+- Changes: Storyboards is a primary navigation destination; nested pages identify their parent section. Tablet navigation wraps and mobile uses five equal targets. Homepage example controls wrap on narrow screens and the topic label clearly identifies an illustration. Scheduling links directly to Instagram setup guidance. Library polling skips new requests while its tab is hidden, without changing worker execution or expiry.
+- Checks: TypeScript, all 14 targeted dashboard/homepage/storyboard regressions, production dashboard build and diff whitespace validation passed. Diff reviewed for scope. No tracking or analytics was added.
+- Remaining: real-browser mobile/keyboard checks, production performance baseline, icon-font optimization, screen-reader validation, search/filter design and moderated user testing. Bounce-rate or satisfaction improvement has not been measured; no standards-compliance claim. Deployment is not verified.
+- Next: QA and design establish task and performance baselines on 3–4 December; product lead assigns named owners. Keep the earlier accessibility plan as the shared release gate.
+
 | Capability | Implementation and evidence |
 |---|---|
 | AI storyboard and script | Implemented in the local engine. [Provider adapters](src/providers.ts) and [contracts](src/contracts.ts) handle structured plans and validation. |

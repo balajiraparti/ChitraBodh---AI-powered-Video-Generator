@@ -24,9 +24,9 @@ export default function Home(){const [search,setSearch]=useState(false);const di
 
 <div className="w-full max-w-xl bg-surface-container-lowest rounded-2xl border border-brand-stroke p-5 transition-all">
 <div className="flex items-center justify-between mb-3">
-<span className="text-label-sm font-label-sm uppercase tracking-wider text-brand-muted">Input prompt → 9:16 vertical motion output</span>
+<span className="text-label-sm font-label-sm uppercase tracking-wider text-brand-muted">Illustrated example · choose a topic to explore</span>
 </div>
-<div className="flex items-center gap-2 bg-surface-container-low rounded-xl border border-brand-stroke p-1.5 focus-within:border-primary-container transition-colors">
+<div className="example-topic-controls flex items-center gap-2 bg-surface-container-low rounded-xl border border-brand-stroke p-1.5 focus-within:border-primary-container transition-colors">
 <div className="pl-2.5 text-brand-muted">
 <span aria-hidden="true" className="material-symbols-outlined text-[20px]" data-icon="edit_note">edit_note</span>
 </div>
