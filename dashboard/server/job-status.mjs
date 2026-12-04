@@ -1,5 +1,6 @@
 import {receipt} from './generations.mjs';
 import {canReadMedia} from './media.mjs';
+import {sceneAccessibilityList} from '../../src/accessibility-media';
 
 export async function jobStatus(store,job,now=new Date()){
   const result=receipt(job);
@@ -27,6 +28,21 @@ export async function jobStatus(store,job,now=new Date()){
   if(job.state!=='succeeded')return result;
   const artifact=job.artifactId && await store.artifacts.findOne({_id:job.artifactId,ownerId:job.ownerId});
   const available=canReadMedia(artifact,job.ownerId,now);
+  let tracksAvailable=false;
+  let sceneDescriptions=null;
+  if(available){
+    const source=artifact.renderKey?artifact:await store.artifacts.findOne({ownerId:job.ownerId,versionId:job.versionId,state:'ready',renderKey:{$exists:true}});
+    tracksAvailable=!!(source&&canReadMedia(source,job.ownerId,now));
+    if(store.revisionPlans?.findOne){
+      const row=await store.revisionPlans.findOne({_id:job.versionId,ownerId:job.ownerId,expiresAt:{$gt:now}},{projection:{plan:1}});
+      if(row?.plan?.scenes?.length)sceneDescriptions=sceneAccessibilityList(row.plan);
+    }
+  }
   return {...result,mediaAvailable:available,mediaUrl:available?result.mediaUrl:null,
-    expiresAt:available?new Date(artifact.expiresAt).toISOString():null};
+    expiresAt:available?new Date(artifact.expiresAt).toISOString():null,
+    tracksAvailable,
+    captionsTrackUrl:tracksAvailable?`/api/v1/media-tracks/${artifact._id}?kind=captions`:null,
+    descriptionsTrackUrl:tracksAvailable?`/api/v1/media-tracks/${artifact._id}?kind=descriptions`:null,
+    transcriptUrl:tracksAvailable?`/api/v1/media-tracks/${artifact._id}?kind=transcript&download=1`:null,
+    sceneDescriptions};
 }

@@ -5577,6 +5577,121 @@
           }
         }
       }
+    },
+    "/api/v1/media-tracks/{id}": {
+      "get": {
+        "summary": "Read synchronized WebVTT captions, visual descriptions or plain-text transcript for an owned unexpired artifact",
+        "operationId": "readMediaTracks",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "captions",
+                "descriptions",
+                "transcript"
+              ]
+            }
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Synchronized WebVTT track or plain-text transcript",
+            "content": {
+              "text/vtt": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unsupported track kind"
+          },
+          "401": {
+            "description": "Signed out"
+          },
+          "404": {
+            "description": "Missing, foreign, deleting or pre-track artifact"
+          },
+          "410": {
+            "description": "Expired artifact"
+          },
+          "503": {
+            "description": "Storage or service unavailable"
+          }
+        }
+      },
+      "head": {
+        "summary": "Check track headers and byte size without body",
+        "operationId": "headMediaTracks",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "captions",
+                "descriptions",
+                "transcript"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Track available"
+          },
+          "400": {
+            "description": "Unsupported track kind"
+          },
+          "401": {
+            "description": "Signed out"
+          },
+          "404": {
+            "description": "Missing or unavailable track"
+          },
+          "410": {
+            "description": "Expired artifact"
+          }
+        }
+      }
     }
   },
   "components": {

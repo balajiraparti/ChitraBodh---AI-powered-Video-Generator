@@ -31,7 +31,7 @@ export default function Home(){const [search,setSearch]=useState(false);const di
 <span aria-hidden="true" className="material-symbols-outlined text-[20px]" data-icon="edit_note">edit_note</span>
 </div>
 <select aria-label="Example topic" value={search?"search":"water"} onChange={e=>setSearch(e.target.value==="search")}><option value="water">Explain the water cycle</option><option value="search">Explain linear search</option></select>
-<a className="h-[36px] px-3.5 rounded-lg bg-surface-container-lowest border border-brand-stroke text-brand-ink font-label-sm text-label-sm font-semibold hover:bg-surface-container-high transition-colors duration-150 flex items-center gap-1 flex-shrink-0" href="/sign-in"><span className="">Create a video</span><span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary" data-icon="arrow_forward">arrow_forward</span></a>
+<a className="min-h-[44px] px-3.5 rounded-lg bg-surface-container-lowest border border-brand-stroke text-brand-ink font-label-sm text-label-sm font-semibold hover:bg-surface-container-high transition-colors duration-150 flex items-center gap-1 flex-shrink-0" href="/sign-in"><span className="">Create a video</span><span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary" data-icon="arrow_forward">arrow_forward</span></a>
 </div>
 
 </div>
@@ -47,7 +47,7 @@ export default function Home(){const [search,setSearch]=useState(false);const di
 <span className="w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0"></span>
 <span className="truncate">Illustrated preview — sample video coming soon</span>
 </div>
-<span className="text-[10px] text-outline flex-shrink-0 font-mono">v0.9</span>
+<span className="text-[10px] text-brand-muted flex-shrink-0 font-mono">v0.9</span>
 </div>
 
 <div className="px-3 pt-2.5 pb-2 bg-surface-container-lowest border-b border-brand-stroke flex items-center justify-between z-20">

@@ -2,6 +2,14 @@
 
 Updated 5 December 2026. Use this file to choose the next feature and record what ships. The first dashboard milestone ends when a newly registered creator can sign in, enter a topic, and download their narrated vertical video without using a terminal.
 
+## 5 December accessibility tracks, transcripts, contrast and form fixes
+
+- Implemented [accessibility media helpers](src/accessibility-media.ts) and authenticated `GET/HEAD /api/v1/media-tracks/{id}` (`dashboard/pages/api/v1/media-tracks/[id].js`, `dashboard/server/media-tracks.mjs`) serving synchronized WebVTT caption tracks, visual scene description tracks and downloadable `.vtt`/`.txt` transcripts from retained `render.json` (with sibling `renderKey` lookup for caption variants and strict owner/deletion/2-hour expiry enforcement).
+- Updated [job review](dashboard/pages/jobs/[id].jsx) and [publish review](dashboard/pages/publish/[id].jsx) video players with `<track kind="captions">` and `<track kind="descriptions">`, `.vtt`/`.txt` downloads, an inline `Transcript & visual scene descriptions` disclosure, and `Pause live updates` / `Refresh status` polling controls (`A08`–`A10`). Enhanced [StoryboardPreview](dashboard/components/StoryboardPreview.jsx) with deterministic visual descriptions across illustration, binary-search, water-cycle and legacy scenes.
+- Updated Daylight, Storyboard and Accessibility styles plus sign-in, create, storyboard and publish forms for >= 3:1 control-border contrast (`--control-border: #76837b`), high-contrast `#005142` focus outlines, 44px homepage targets, 320px reflow and `aria-invalid`/`aria-describedby` field associations (`A05`–`A07`). Updated [accessibility audit](docs/Accessibility-Audit-and-Plan.md), [API design](docs/ChitraBodh-API-Design.md) and [OpenAPI](docs/api/chitrabodh.openapi.json).
+- Checks: `npm run typecheck`, `npm test` (127 passed, 13 opt-in Atlas checks skipped, including four new media-accessibility/contrast tests), `npm run dashboard:build` and OpenAPI JSON validation (48 paths; pre-existing `SessionView` ref unchanged) passed.
+- Remaining manual verification: screen-reader (NVDA/VoiceOver/TalkBack) walkthroughs, real-browser 200%/400% zoom and forced-colors checks, live generated-MP4 caption sync review and production deployment.
+
 ## 5 December F18-B/C project and account deletion
 
 - Implemented full-project deletion from My videos, including saved storyboards, rendered versions and private files. Confirmation describes irreversible cleanup and the external Instagram-post boundary. Added a private, paginated Deletion status screen plus an owner-only status API. The original unused-draft endpoint remains compatible.

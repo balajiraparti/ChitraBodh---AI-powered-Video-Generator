@@ -42,9 +42,9 @@ export default function SignIn({initialMode='sign-in'}){
   }
   return <div className="auth-layout"><section className="signin"><h1>{mode==='sign-up'?'Create your Chitrabodh account':'Sign in to Chitrabodh'}</h1>
     <form method="post" action="/api/auth/sign-in" onSubmit={submit}><p>{mode==='sign-up'?'Create an account to start making explainers.':'Use your email and password to continue.'}</p><label htmlFor="email">Email address</label>
-      <input id="email" name="email" type="email" autoComplete="email" required/>
-      <label htmlFor="password">Password</label><input id="password" name="password" type="password" autoComplete={mode==='sign-up'?'new-password':'current-password'} minLength="12" maxLength="128" aria-describedby="password-help" required/><small id="password-help">Use 12–128 characters. Password managers and pasting are supported.</small>
-      {state==='error' && <p role="alert">{error}</p>}
+      <input id="email" name="email" type="email" autoComplete="email" aria-invalid={state==='error'||undefined} aria-describedby={state==='error'?'auth-error':undefined} required/>
+      <label htmlFor="password">Password</label><input id="password" name="password" type="password" autoComplete={mode==='sign-up'?'new-password':'current-password'} minLength="12" maxLength="128" aria-invalid={state==='error'||undefined} aria-describedby={state==='error'?'password-help auth-error':'password-help'} required/><small id="password-help">Use 12–128 characters. Password managers and pasting are supported.</small>
+      {state==='error' && <p id="auth-error" role="alert">{error}</p>}
       <button className="action" disabled={!ready || state==='sending'}>{state==='sending'?'Please wait…':mode==='sign-up'?'Create account':'Sign in'}</button>
     </form><p>{mode==='sign-up'?'Already have an account? ':'New to Chitrabodh? '}<button type="button" disabled={!ready || state==='sending'} onClick={()=>{setMode(mode==='sign-up'?'sign-in':'sign-up');setState('idle')}}>{mode==='sign-up'?'Sign in':'Create an account'}</button></p></section></div>;
 }

@@ -4,10 +4,21 @@ html { scroll-padding-block: 24px 110px; }
 #daylight :focus-visible { outline: 3px solid var(--forest); outline-offset: 4px; }
 #daylight .skip:focus { z-index: 100; }
 #daylight .sb-playbar button,#daylight .sb-playbar input,
-#daylight .stitch-home button { min-height: 44px; }
+#daylight .stitch-home button,#daylight .stitch-home select { min-height: 44px; }
+#daylight .text-outline { color: #4d5a52; }
+.track-downloads { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; }
+#daylight .track-downloads a { min-height: 44px; display: inline-flex; align-items: center; text-decoration: underline; color: var(--forest); font-weight: 600; }
+.polling-controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .scene-text-alternative { margin-top: 10px; font-size: 13px; }
 .scene-text-alternative summary { cursor: pointer; min-height: 44px; display: list-item; padding: 10px 0; }
 .scene-text-alternative p { line-height: 1.65; }
+.scene-text-alternative ol { padding-left: 20px; display: grid; gap: 12px; margin: 12px 0 0; }
+.scene-text-alternative h3 { font-size: 15px; margin: 0 0 6px; }
+#daylight [aria-invalid="true"] { border-color: #9c3529; }
+@media (max-width: 400px) {
+ #daylight .sb-keyframes { grid-template-columns: 1fr; }
+ #daylight .ready-media video, #daylight .publish-preview video { width: 100%; max-width: 100%; }
+}
 @media (forced-colors: active) {
  #daylight :focus-visible { outline-color: Highlight; }
  #daylight :is(button,.action,.state-chip,.stage-marker) { border: 1px solid ButtonText; }
