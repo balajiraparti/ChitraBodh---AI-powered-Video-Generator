@@ -89,9 +89,9 @@ function Editor({initial,seed,voices,activeJobId}) {
     finally{setPending(null);}
   }
   return <><Link className="back-link" href="/dashboard">← Back to My videos</Link><h1>Create a video</h1><p>Enter a topic to generate a vertical video with synchronized diagrams.</p><div className="composer-grid"><section><form onSubmit={save} className="draft-form">
-    <div className="topic-tools"><label htmlFor="topic">What would you like to explain?</label><button type="button" aria-expanded={ideasOpen} aria-controls="idea-panel" onClick={()=>setIdeasOpen(!ideasOpen)}>Help me find an idea</button></div>
+    <div className="topic-tools"><label htmlFor="topic">What would you like to explain?</label><button id="idea-trigger" type="button" aria-expanded={ideasOpen} aria-controls="idea-panel" onClick={()=>setIdeasOpen(!ideasOpen)}>Help me find an idea</button></div>
     <textarea id="topic" rows={6} value={topic} disabled={busy} onChange={e=>{setTopic(e.target.value);setMessage('')}} aria-describedby="topic-count" aria-invalid={length>2000}/>
-    <small id="topic-count">{length} / 2,000 characters{length>2000?' · Shorten your idea before saving.':''}</small>
+    <small id="topic-count">{length} / 2,000 characters{length>2000?' · Shorten your idea before saving.':!topic.trim()?' · Enter a topic to enable Save draft and Preview storyboard.':''}</small>
     <h2 className="form-subtitle">Narration &amp; Output</h2>
     <NarratorCards voices={voices} value={voiceCatalogId} disabled={busy} onChange={v=>{setVoice(v);setMessage('');}}/>
     {!available && <p>Select an available narrator to save this draft.</p>}

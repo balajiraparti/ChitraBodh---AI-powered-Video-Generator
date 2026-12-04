@@ -2,6 +2,13 @@
 
 Updated 4 December 2026. Use this file to choose the next feature and record what ships. The first dashboard milestone ends when a newly registered creator can sign in, enter a topic, and download their narrated vertical video without using a terminal.
 
+## 4 December accessibility follow-up
+
+- Reviewed the existing accessibility audit against the idea assistant, draft editor and new delete dialog. Fixed assistant close focus returning to its trigger; restored native multiline Enter behavior; added associated input-limit/recovery guidance, a polite suggestion-count announcement and an explanation for empty-topic disabled actions.
+- Updated the accessibility audit with current evidence and carried unverified 3–4 December assistive-technology testing into the proposed 5–8 December window. Named owners still require assignment by the product lead.
+- Checks: all seven focused idea-assistant/dashboard render checks passed; TypeScript, production build and scoped diff whitespace checks passed. Render coverage checks accessible descriptions, invalid state and Unicode boundary behavior.
+- Remaining: actual keyboard/NVDA focus and announcement checks, mobile zoom/contrast, caption tracks/transcripts, audio-description review, timing adjustments and production deployment. No full WCAG conformance claim.
+
 ## 4 December F18-A unused-draft deletion checkpoint
 
 - Finish condition: from an owned saved draft, explicitly confirm deletion, remove it from My videos, and prevent stale edits or an ambiguous retry from recreating it. Implemented in the draft editor and `DELETE /api/projects/{id}`.

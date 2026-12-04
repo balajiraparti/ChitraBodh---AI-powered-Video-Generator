@@ -1,6 +1,6 @@
 # Chitrabodh accessibility audit and implementation plan
 
-Date: 2 December 2026
+Initial audit: 2 December 2026. Updated: 4 December 2026
 Target: WCAG 2.2 Level AA. Status: initial source audit and first remediation pass; not a conformance certification.
 
 ## Scope and method
@@ -26,6 +26,18 @@ Inclusive design means users can accomplish the same task with keyboard, touch, 
 | A11 | Medium; vestibular/keyboard | Scroll assembly has reduced-motion handling but layout switches during focus were not fully tested. | CTA now sits outside moving cards; focus there no longer changes the animation layout. Existing reduced-motion CSS preserved. Test OS preference changes, 200/400% zoom and keyboard traversal. 2.1.1; adopt 2.3.3 (AAA) voluntarily. |
 
 Existing positive evidence: labeled auth fields with autocomplete, native radio groups for narrator selection, a skip link and named workspace navigation, text status labels alongside color, explicit silent scene playback controls, native video controls, no forced audio, existing progress live region and reduced-motion rules. These observations do not prove full workflow compliance.
+
+## 4 December follow-up: idea assistant and new deletion dialog
+
+Source review found that closing the idea assistant could leave focus in its hidden panel, and Enter in its multiline input triggered inference instead of inserting a line break. The close control now returns focus to Help me find an idea. Enter retains native textarea behavior; submission uses the explicitly labelled button. Choosing a suggestion continues to focus the topic field.
+
+Added persistent, programmatically associated 1,000-character instructions and an invalid-state/recovery message when the inherited topic is too long. Successful suggestions now have a polite count announcement without reading every card. The empty topic explains why saving and preview are unavailable. These address parts of A07 and keyboard predictability; they do not complete the wider forms audit.
+
+The newly implemented F18-A deletion dialog has an accessible name and description, Keep draft as initial focus, and an alert for errors. It uses native modal behavior and blocks dismissal during deletion. Keyboard focus return, screen-reader output, zoom and failure/retry behavior still require browser verification; source checks are not a substitute.
+
+Verification: associated instructions, invalid state and Unicode length boundaries have render regressions. Actual focus return and live announcements remain manual acceptance tasks. No media, expiry or authentication policy changed. A08–A10 remain open: selectable caption tracks/transcripts, equivalent visual explanations/audio description and retention/timing review.
+
+Timeline update: the 3–4 December assistive-technology milestone is not evidenced as complete. Carry it into the proposed 5–8 December window alongside form and dialog testing. Frontend engineer owns these code changes; QA accessibility lead owns NVDA/keyboard verification; product lead must still assign named people. The later media and disabled-user testing dates remain proposed, not completion claims.
 
 ## Images and alternatives policy
 

@@ -5,6 +5,8 @@ export default function IdeaAssistant({draftId,topic,disabled,onChoose,open,setO
   const [result,setResult]=useState(null),[notice,setNotice]=useState(''),[pending,setPending]=useState(false);
   useEffect(()=>{if(open)document.getElementById('idea-focus')?.focus();},[open]);
   const conversation=useRef(null),intent=useRef(null),inFlight=useRef(false);
+  const tooLong=[...(message.trim()||topic.trim())].length>1000;
+  function close(){setOpen(false);document.getElementById('idea-trigger')?.focus();}
   async function ask(){
     if(disabled||inFlight.current)return;
     const prompt=message.trim()||topic.trim()||'Suggest three visual topics for a beginner-friendly educational explainer.';
@@ -26,12 +28,14 @@ export default function IdeaAssistant({draftId,topic,disabled,onChoose,open,setO
     finally{inFlight.current=false;setPending(false);}
   }
   return <div className="idea-assistant">
-    <h2>Idea assistant</h2><button type="button" className="idea-toggle" aria-expanded={open} aria-controls="idea-panel" onClick={()=>setOpen(!open)}>Close assistant</button>
+    <h2>Idea assistant</h2><button type="button" className="idea-toggle" aria-expanded={open} aria-controls="idea-panel" onClick={close}>Close assistant</button>
     <div id="idea-panel" hidden={!open}>
       <label htmlFor="idea-focus">What interests you?</label>
-      <textarea id="idea-focus" rows={2} value={message} disabled={disabled||pending} placeholder="Try a subject, ask a follow-up, or leave this blank for ideas." onChange={e=>setMessage(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();ask();}}}/>
+      <textarea id="idea-focus" rows={2} value={message} disabled={disabled||pending} aria-describedby="idea-help idea-limit" aria-invalid={tooLong} placeholder="Try a subject, ask a follow-up, or leave this blank for ideas." onChange={e=>setMessage(e.target.value)}/>
+      <small id="idea-help">Use up to 1,000 characters. Leave blank to use your topic, or get general ideas if both are blank. Enter adds a new line; choose Suggest ideas or Get more ideas to submit.</small>
+      <p id="idea-limit" role="status">{tooLong?'Your focus or saved topic is over 1,000 characters. Enter a shorter focus here to get suggestions.':''}</p>
       <button type="button" disabled={disabled||pending} onClick={ask}>{pending?'Finding ideas…':result?'Get more ideas':'Suggest ideas'}</button>
-      <div aria-live="polite">{notice || (pending?'Thinking…':'')}</div>
+      <div role="status">{notice || (pending?'Thinking…':result?`${result.suggestions.length} ideas available below. Choose Use this idea to copy a suggestion to your topic.`:'')}</div>
       {result && <><p>{result.reply}</p><ul>{result.suggestions.map(idea=><li key={idea}><strong>{idea.split('\n')[0]}</strong>{idea.includes('\n') && <p>{idea.slice(idea.indexOf('\n')+1)}</p>}<button type="button" disabled={disabled||pending} onClick={()=>{onChoose(idea);setOpen(false);document.getElementById('topic')?.focus();}}>Use this idea</button></li>)}</ul></>}
     </div>
   </div>;
