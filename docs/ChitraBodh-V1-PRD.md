@@ -62,6 +62,8 @@ Primary audience: independent educational creators, educators, and coaches expla
 
 **V1 access:** creators self-register and sign in with an email address and password. Each account has private projects; organization workspaces, roles, and approval chains are not required.
 
+**Creator permissions (4 December 2026):** every signed-in existing account can use the implemented creator features, including brainstorming, storyboard preview/editing, generation, revisions, captions, downloads and Instagram connection/publishing/scheduling. No email allowlist or individual administrator approval is required. This is feature eligibility, not administrative access: owner isolation, usage budgets, job concurrency, retention, connected-account permissions and Meta app restrictions still apply. The optional pilot registration switch controls new account creation only; it must not block existing signed-in creators from AI planning.
+
 Representative job: “When I have a concept to explain, help me turn it into a clear, attractive short video without needing animation or editing skills.”
 
 The creator is the account holder. Viewers of the exported video are not ChitraBodh users and are not tracked by this product.

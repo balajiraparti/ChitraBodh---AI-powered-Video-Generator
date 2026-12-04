@@ -37,8 +37,9 @@ export async function brainstorm(store,owner,key,body,infer=suggestIdeas){
   const prior=await replay();
   if(prior)return prior;
   const ids=ObjectId.isValid(owner)?[owner,new ObjectId(owner)]:[owner];
-  const eligible=await store.db.collection('user').findOne({_id:{$in:ids},$or:[{emailVerified:true},{brainstormApproved:true}]},{projection:{_id:1}});
-  if(!eligible)return fail(403,'ACCOUNT_APPROVAL_REQUIRED');
+  // Session authentication happens at the route; all existing creators are eligible.
+  const eligible=await store.db.collection('user').findOne({_id:{$in:ids}},{projection:{_id:1}});
+  if(!eligible)return fail(401,'SIGN_IN_REQUIRED');
   const attempt=randomUUID(), leaseUntil=new Date(Date.now()+60000);
   try{await ideaLocks.updateOne({_id:owner,expiresAt:{$lte:now}},{$set:{cmdId,attempt,expiresAt:leaseUntil}},{upsert:true});}
   catch(error){if(error.code===11000)return (await replay())||fail(409,'COMMAND_IN_PROGRESS',2);throw error;}

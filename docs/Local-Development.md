@@ -30,7 +30,7 @@ Alternatively run three terminals: `npm run dashboard`, `npm run storyboard:work
 ## Configuration and testing
 
 - MongoDB: `MONGODB_URI` must select the intended database and support transactions (Atlas or a replica set); `BETTER_AUTH_SECRET` must contain at least 32 characters. Keep database configuration consistent across both env files.
-- Storyboards: configured Gemini credentials and optional FreeModel fallback; the account still needs AI planning eligibility. Local startup does not disable approval or budget controls.
+- Storyboards: configured Gemini credentials and optional FreeModel fallback; any signed-in existing account can use AI planning. Local startup retains session, ownership and budget controls.
 - Narration: a working ElevenLabs key and accessible voice.
 - Storage: configured Filebase credentials and bucket, as described in the existing root `.env.example`.
 

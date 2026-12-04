@@ -22,7 +22,7 @@ Render's secret variables, not committed dotenv files, supply MongoDB, Better Au
 
 The web service exposes RENDER_EXTERNAL_URL through CHITRABODH_PUBLIC_URL to every process. scripts/render-start.mjs derives BETTER_AUTH_URL and INSTAGRAM_REDIRECT_URI from that same HTTPS origin. A custom domain can later replace CHITRABODH_PUBLIC_URL, with the matching Meta callback update. No guessed hostname is committed.
 
-PILOT_SIGNUP_ENABLED=false closes registration in this cloud pilot; existing accounts can sign in. Local registration behavior is unchanged unless that variable is set. AI eligibility still requires the existing verified/admin-approved account setting. Health /api/health checks MongoDB without returning connection details.
+PILOT_SIGNUP_ENABLED=false closes registration in this cloud pilot; existing accounts can sign in. Local registration behavior is unchanged unless that variable is set. All signed-in existing accounts are eligible for AI features without verified/admin-approved account flags. Health /api/health checks MongoDB without returning connection details.
 
 ## Cutover and validation
 

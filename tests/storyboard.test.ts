@@ -43,7 +43,7 @@ test('Atlas storyboard lifecycle: replay, isolation, candidates, fencing, fixed 
  const read=()=>readStoryboard(store,owner,id);
  const clearRate=()=>store.db.collection('auth_limits').deleteOne({_id:createHash('sha256').update('storyboard:'+owner).digest('hex')});
  try{
-  await store.db.collection('user').insertOne({_id:owner,email:`${owner}@example.invalid`,brainstormApproved:true});
+  await store.db.collection('user').insertOne({_id:owner,email:`${owner}@example.invalid`,emailVerified:false});
   await store.projects.insertOne({_id:id,ownerId:owner,status:'draft',topic:'Water cycle',voiceCatalogId:'adam',captions:true,revision:1,createdAt:now});
   assert.equal((await storyboardCommand({...testStore,workerSlots:{findOne:async()=>null}},owner,id,'start',randomUUID(),{expectedProjectRevision:1})).error,'STORYBOARD_WORKER_UNAVAILABLE');
   const key=randomUUID(),[a,b]=await Promise.all([call('start',{expectedProjectRevision:1},key),call('start',{expectedProjectRevision:1},key)]);

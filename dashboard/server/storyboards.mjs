@@ -35,7 +35,8 @@ export async function storyboardCommand(store,ownerId,id,action,key,body){
  if(prior)return prior.signature===signature?prior.result:fail(409,'KEY_REUSED');
  if(['start','edit'].includes(action)){
   const ids=ObjectId.isValid(ownerId)?[ownerId,new ObjectId(ownerId)]:[ownerId];
-  if(!await store.db.collection('user').findOne({_id:{$in:ids},$or:[{emailVerified:true},{brainstormApproved:true}]}))return fail(403,'ACCOUNT_APPROVAL_REQUIRED');
+  // All authenticated creators can plan and edit; retain the account-existence check.
+  if(!await store.db.collection('user').findOne({_id:{$in:ids}},{projection:{_id:1}}))return fail(401,'SIGN_IN_REQUIRED');
   await recoverExpiredStoryboards(store,ownerId);
   if(!await reserve(store.limits||store.db.collection('auth_limits'),'storyboard:'+ownerId,6,60000))return fail(429,'RATE_LIMITED');
   try{await store.db.collection('storyboardAdmissions').updateOne({_id:ownerId},{$setOnInsert:{sequence:0}},{upsert:true});}catch(error){if(error.code!==11000)throw error;}

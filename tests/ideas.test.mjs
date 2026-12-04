@@ -35,8 +35,8 @@ test('brainstorm protects draft ownership, serializes calls, replays results and
   const keys=[key],newKey=()=>{const k=randomUUID();keys.push(k);return k;};
   try{
     assert.equal((await brainstorm(store,owner,key,{draftId:'a'.repeat(64),message:'help'})).status,404);
-    assert.equal((await brainstorm(store,owner,key,body)).status,403);
-    await store.db.collection('user').insertOne({_id:owner,email:owner+'@example.test',brainstormApproved:true});
+    assert.equal((await brainstorm(store,owner,key,body)).status,401);
+    await store.db.collection('user').insertOne({_id:owner,email:owner+'@example.test',emailVerified:false});
     await store.ideaCommands.insertOne({_id:hash([owner,key]),hash:hash([conversationId,body.message]),status:'running',leaseUntil:new Date(0)});
     let release,entered;const started=new Promise(r=>entered=r);
     const first=brainstorm(store,owner,key,body,async()=>{entered();await new Promise(r=>release=r);return answer;});

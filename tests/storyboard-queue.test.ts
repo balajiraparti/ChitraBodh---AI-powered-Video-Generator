@@ -14,7 +14,7 @@ test('Atlas: distinct topics queue concurrently; duplicates recover existing boa
  const ready={...store,workerSlots:{findOne:async()=>({heartbeatAt:new Date()})}};
  const start=(id:string,key=randomUUID())=>storyboardCommand(ready,owner,id,'start',key,{expectedProjectRevision:1});
  try{
-  await store.db.collection('user').insertOne({_id:owner,email:owner+'@example.invalid',brainstormApproved:true});
+  await store.db.collection('user').insertOne({_id:owner,email:owner+'@example.invalid',emailVerified:false});
   for(const [i,id] of ids.entries())await store.projects.insertOne({_id:id,ownerId:owner,topic:i===1?'Explain nitrogen cycle':i===2?' EXPLAIN   WATER cycle ':'Explain water cycle',status:'draft',revision:1,voiceCatalogId:'adam',captions:true,createdAt:new Date()});
   const key=randomUUID();const [a,b]=await Promise.all([start(ids[0],key),start(ids[1])]);
   assert.equal(a.status,202);assert.equal(b.status,202);assert.equal(await store.storyboardOperations.countDocuments({ownerId:owner,active:true}),2);

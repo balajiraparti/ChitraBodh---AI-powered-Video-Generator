@@ -1,6 +1,14 @@
 # ChitraBodh project status
 
-Updated 2 December 2026. Use this file to choose the next feature and record what ships. The first dashboard milestone ends when a newly registered creator can sign in, enter a topic, and download their narrated vertical video without using a terminal.
+Updated 4 December 2026. Use this file to choose the next feature and record what ships. The first dashboard milestone ends when a newly registered creator can sign in, enter a topic, and download their narrated vertical video without using a terminal.
+
+## 4 December creator access checkpoint
+
+- Policy: all signed-in existing creators can access implemented features without individual administrator approval or email verification. Changed brainstorming and storyboard start/edit eligibility to require an existing user only; no database flag migration is required. Other creator features already use session and ownership authorization.
+- Preserved: signed-out rejection, same-origin protections, private projects/media, per-account limits, shared provider budget, concurrency, retention and Instagram provider eligibility. The pilot signup switch still controls registration, not feature access for existing users.
+- UI and documentation: removed obsolete approval guidance; updated PRD, API, storyboard and local/cloud access requirements. Existing integration fixtures now use unverified accounts without approval flags.
+- Checks: four focused creator-access regressions passed, including a successful stubbed inference for an unverified creator, retained rate limits and missing-account rejection. TypeScript and production build passed. Full suite passed 109 tests with 12 opt-in integration tests skipped before the final success-path regression was added; the expanded four-test access suite was rerun successfully. Initial sandbox-only HTTP failures were resolved by rerunning with loopback permission.
+- Remaining: deploy this checkpoint to production and validate with a non-approved account. No live AI credits spent or Instagram permissions expanded in this checkpoint. Previous domain migration documentation remains a separate uncommitted change; cloud domain settings were changed earlier but final deployment/Meta validation was interrupted.
 
 ## 2 December accessibility checkpoint
 

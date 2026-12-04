@@ -122,7 +122,7 @@ Delivery slices: F19-A contracts/schema and design review; F19-B durable plannin
 
 ## 10. Running and checking this implementation
 
-Run `npm run dashboard`, `npm run storyboard:worker`, and `npm run worker` in separate terminals. Existing media cleanup and publishing processes are unchanged. Planning requires the configured Gemini credentials and an eligible account (`emailVerified` or administrator `brainstormApproved`); it does not require ElevenLabs credits. No account is automatically approved by F19. NVIDIA remains a manual provider choice. Keep all keys in ignored environment files.
+Run `npm run dashboard`, `npm run storyboard:worker`, and `npm run worker` in separate terminals. Existing media cleanup and publishing processes are unchanged. Planning requires configured provider credentials and a signed-in existing account; it does not require ElevenLabs credits or administrator approval. All creators are eligible, including existing unverified accounts. Ownership, queue and budget limits still apply. NVIDIA remains a manual provider choice. Keep all keys in ignored environment files.
 
 The planning worker uses a 60-second lease, renews every 15 seconds, permits two execution claims, and enforces a five-minute absolute deadline. Each execution has a four-call provider budget and at most one validation repair. Stale workers cannot save results. SIGTERM stops new pickups; the current bounded operation drains.
 
