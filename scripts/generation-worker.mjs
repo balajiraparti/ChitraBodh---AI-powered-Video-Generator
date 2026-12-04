@@ -9,7 +9,7 @@ const {database}=await import('../dashboard/server/database.mjs');
 const {ownSlot,renewSlot,updateJobProgress,claimJob,finishJob,pipelineStages}=await import('../dashboard/server/jobs.mjs');
 const {executePipeline}=await import('./worker-process.mjs');
 const {runPath,purgeRun,cleanup}=await import('../src/storage.ts');
-const {narratorChoices}=await import('../dashboard/server/narrators.mjs');
+const {narratorChoices,narratorVoiceId}=await import('../dashboard/server/narrators.mjs');
 const {objectStorage,artifactStorage}=await import('../dashboard/server/filebase.mjs');
 const {uploadMedia,cleanupMedia}=await import('../dashboard/server/media.mjs');
 const storage=objectStorage();
@@ -69,7 +69,7 @@ try{
       if(job.cancelRequested)controller.abort();
       const settings=version.settingsSnapshot;
       if(job.kind!=='caption' && !narratorChoices().some(v=>v.id===settings.voiceCatalogId&&v.available))throw Error('Voice unavailable');
-      const voice=settings.voiceCatalogId==='adam'?(process.env.ELEVENLABS_MALE_VOICE_ID||'pNInz6obpgDQGcFmaJgB'):(process.env.ELEVENLABS_FEMALE_VOICE_ID||'C3aqZfd4M0h7Ys5tWGIS');
+      const voice=narratorVoiceId(settings.voiceCatalogId);
       const revisionContext = job.kind === 'revision' ? await loadRevisionContext(store,job) : undefined;
       const approvedPlan=job.kind==='storyboard'?await loadApprovedStoryboard(store,job):undefined;
       let renderProps;

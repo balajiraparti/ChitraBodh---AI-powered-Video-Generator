@@ -42,9 +42,8 @@ test('draft ownership, retries and stale writes with an isolated collection',asy
   try {
     process.env.MONIKA_VOICE_ENABLED='false';
     const options={...edit,expectedRevision:2,voiceCatalogId:'monika-sogam',captions:false};
-    assert.equal((await saveDraft(projects,'alice',id,options)).status,422);
-    process.env.MONIKA_VOICE_ENABLED='true';
     assert.equal((await saveDraft(projects,'alice',id,options)).status,200);
+    // The retired availability flag no longer disables the Matilda slot.
     await saveDraft(projects,'alice',id,{topic:'New topic',expectedRevision:3});
     const reopened=await readDraft(projects,'alice',id);
     assert.equal(reopened.voiceCatalogId,'monika-sogam');

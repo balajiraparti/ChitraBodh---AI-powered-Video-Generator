@@ -2,6 +2,13 @@
 
 Updated 4 December 2026. Use this file to choose the next feature and record what ships. The first dashboard milestone ends when a newly registered creator can sign in, enter a topic, and download their narrated vertical video without using a terminal.
 
+## 4 December Will and Matilda narrator replacement
+
+- Live account check: both requested IDs returned HTTP 200 with nonempty MP3 audio and 33 aligned characters using the configured primary ElevenLabs key and eleven_multilingual_v2. Will: bIHbv24MWmeRgasZH58o (37,659 audio bytes); Matilda: XrExE9yKIg1WjnnlVkGX (35,987 bytes). Two short test utterances only. Account tier/credit totals cannot be independently confirmed because the key lacks subscription/voice-list read permissions.
+- Replaced the dashboard, storyboard confirmation, prototype catalog and generation-worker mapping with Will and Matilda. Both are selectable; the old Monika enable flag is no longer used. Product catalog IDs remain adam and monika-sogam solely as compatibility keys for stored drafts, preferences and storyboard hashes. New renders using those slots use Will and Matilda respectively; existing MP4s stay unchanged. Caption-only variants preserve their existing recorded narration.
+- Product voice IDs are pinned in code so stale deployment voice environment values cannot silently restore removed voices. Updated local voice-ID configuration and root example; secrets remain untracked. The CLI defaults to Will; explicit CLI voice overrides remain a developer capability.
+- Verification: all 14 focused catalog/draft/storyboard/dashboard checks, TypeScript and production dashboard build passed; scoped diff checks passed. Remaining: deploy dashboard and restart/deploy generation worker; full video and subjective voice-quality review. No claim that these voices remain free/API-accessible indefinitely.
+
 ## 4 December accessibility follow-up
 
 - Reviewed the existing accessibility audit against the idea assistant, draft editor and new delete dialog. Fixed assistant close focus returning to its trigger; restored native multiline Enter behavior; added associated input-limit/recovery guidance, a polite suggestion-count announcement and an explanation for empty-topic disabled actions.
