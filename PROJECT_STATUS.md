@@ -2,6 +2,15 @@
 
 Updated 5 December 2026. Use this file to choose the next feature and record what ships. The first dashboard milestone ends when a newly registered creator can sign in, enter a topic, and download their narrated vertical video without using a terminal.
 
+## 5 December F15 Instagram connection manual QA
+
+- Ran manual browser QA for **F15 (Instagram connection)** on `https://chitrabodh.vercel.app` with zero videos published or scheduled; see [F15 manual QA report](docs/F15-Manual-QA-2026-12-05.md).
+- Verified signed-out `/settings` redirect to `/sign-in`, safe `GET /api/v1/instagram/connection` payloads (no token/secret fields), desktop (`1280×800`) and mobile (`390×844`) layout with zero overflow or console errors, keyboard `Tab` focus on connection actions, `Disconnect` → `Keep connected` cancel protection, and preservation of the existing connection after an initial Meta `URL blocked` redirect error prior to updating Meta OAuth settings.
+- After the user updated Meta's OAuth redirect whitelist for `https://chitrabodh.vercel.app/api/v1/instagram/callback`, verified live **Disconnect** (`DELETE /api/v1/instagram/connection` returning HTTP `200` and persisting `connection: null` across reload) and **fresh Connect** (`POST /api/v1/instagram/connect` → Meta Unified Login authorization under `Chitrabodh` → `GET /api/v1/instagram/callback` HTTP `303` to `/settings?instagram=connected`), confirming `connection.id` rotation, `revision` increment (`1` → `3`), and refreshed ~60-day `tokenExpiresAt` (`2027-02-02T19:41:45.000Z`).
+- Confirmed zero scheduled or published posts were created (`/scheduled` returned `items: []`; read-only check of the expired video's `/publish/{id}` route showed `publication: null`). Minor finding: [InstagramConnection.jsx](dashboard/components/InstagramConnection.jsx) line 27 footer copy still states publishing and scheduling will be added in the next features.
+- Checks: `$env:TEST_INSTAGRAM_ATLAS='1'; node --test tests/instagram.test.mjs` passed all 6 tests (0 skipped), including the isolated Atlas `lifecycle` check.
+- Remaining before marking F15 Done: live `Reconnect Instagram` callback completion while already connected (same-`connectionId` preservation), live existing-post account retention across disconnect/reconnect (blocked here by 0 existing scheduled/published posts and no-publish rule), and live `cancelled`/`invalid`/`needs_reconnection` UI edge checks. Next: run live reconnect while connected and verify existing-post retention during live F16/F17 QA.
+
 ## 5 December review fixes and contract alignment
 
 - Hardened lifecycle deletion boundaries: marked deleted-project `publishJobs` with `projectDeleted: true`, excluded them from `publicationPage` (`/scheduled`), returned `404` on `GET /api/v1/publications/{id}` and `POST /api/v1/publications/{id}/check` via shared helpers in [publication-management.mjs](dashboard/server/publication-management.mjs), and guarded null usernames in [scheduled.jsx](dashboard/pages/scheduled.jsx).
@@ -124,7 +133,7 @@ Baseline established from repository inspection and recorded prototype results. 
 | F12 | Saved preferences | F05 | Done | Voice, captions and timezone persist. New drafts inherit defaults and existing videos retain their settings. |
 | F13 | Revisions | F06–F09 | Live revision render and download verified | A revision preserves the previous ready version and original expiry, including when revision fails. |
 | F14 | Caption variants | F13 | Done; controlled render and Filebase verified | A caption change renders a separate variant under the same job limit. Only ready variants can be exported. |
-| F15 | Instagram connection | F03 | Unified Login migration; live Meta verification pending | Connect, disconnect and reconnect an eligible account. Existing posts retain their intended account. |
+| F15 | Instagram connection | F03 | Live Meta connect and disconnect verified; live reconnect and post retention pending | Connect, disconnect and reconnect an eligible account. Existing posts retain their intended account. |
 | F16 | Publish now | F09, F15 | Implemented; live publishing verification pending | User confirms account and ready artifact. Eligibility is rechecked. An uncertain result offers a status check and prevents duplicate submission. |
 | F17 | Schedule and manage a post | F16 | Implemented; live timed publication and browser QA pending | Pin the account, version and captions. Enforce server time bounds, edit or cancel before dispatch, and require explicit resume after reconnection. |
 | F18 | Project and account deletion | F03, F08, F17 | Implemented; release verification pending | Confirm deletion, require fresh sign-in for account deletion, handle pending work and preserve the published Instagram copy. |
