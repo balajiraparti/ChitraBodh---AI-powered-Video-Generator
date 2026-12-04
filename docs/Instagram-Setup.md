@@ -65,3 +65,7 @@ Live acceptance still requires an explicitly approved test video, destination an
 ## F17 scheduling runtime — 28 November 2026
 
 The existing publishing worker now consumes due schedules from Atlas; no separate cron process is needed. Keep one or more fenced publishing workers continuously available. A paused cloud daemon or sleeping local machine cannot publish on time. Recovery only dispatches within the retained deadline; it never extends storage or publishes late. Use Share to Instagram to select a time, then Scheduled posts to inspect/reschedule/cancel pending work. Reconnect the original Instagram account and explicitly resume paused work. Current implementation restricts changes to work not yet claimed/preparing. The F16 live Meta and cloud-worker verification gates still apply; controlled Atlas tests are not live publishing approval.
+## Current production callback — 2 December 2026
+
+Use `https://chitrabodh.vercel.app/api/v1/instagram/callback` in Meta's valid OAuth redirect URIs and the app's `INSTAGRAM_REDIRECT_URI`. Set `BETTER_AUTH_URL` to `https://chitrabodh.vercel.app`. These are the requested migration values; successful Meta authorization and deployment must be verified before claiming the connection migrated. Restart OAuth from the new site's Settings after signing in there; an in-flight authorization from the old domain cannot be resumed safely.
+

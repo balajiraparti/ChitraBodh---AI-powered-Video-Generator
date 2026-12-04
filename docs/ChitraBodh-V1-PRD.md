@@ -957,3 +957,9 @@ Queued commands expire after two hours; first claim sets a five-minute inference
 ## F18 staged delivery — 4 December 2026
 
 F18-A adds Delete saved draft to the creator editor. A creator must save edits and confirm before removing an unused idea. Deleted drafts disappear from My videos and cannot be reopened or changed through stale tabs. A draft that already has a storyboard or video history stays protected with an explanation. This first slice does not remove videos, published Instagram posts, accounts or other project history. F18-B will coordinate used-project cancellation and cleanup; F18-C will require fresh authentication for account deletion. Browser accessibility and production verification are required before release sign-off.
+
+## F18 remaining slices implemented — 5 December 2026
+
+Creators can delete any owned project from My videos, with confirmation covering its idea, storyboard history and local video versions. The project disappears immediately; Deletion status reports durable background cleanup, including waiting/retry states. Account deletion in Settings requires signing in within five minutes, immediately removes portal access and disconnects Instagram, and cleans owner data asynchronously. Users are told already dispatched or published Instagram posts may remain and must be managed on Instagram. Deletion cannot be undone.
+
+Storage/worker failures never report completed deletion early. Queued tasks cancel; running exports must stop before file cleanup. Minimal non-content tombstones remain for safe retries; legacy ownerless brainstorming conversations retain their prior expiry (up to 24 hours), and backups/provider retention are outside this implementation. Acceptance still needs disposable live media and assistive-technology QA plus a coordinated web/worker deployment.

@@ -7,6 +7,8 @@ function fixture(){
   function match(row,filter){
     return Object.entries(filter).every(([key,value])=>{
       if(value && typeof value==='object' && !(value instanceof Date)){
+        if('$in' in value)return value.$in.includes(row[key]);
+        if('$nin' in value)return !value.$nin.includes(row[key]);
         if('$ne' in value)return row[key]!==value.$ne;
         if('$gt' in value)return row[key]>value.$gt;
         if('$lte' in value)return row[key]<=value.$lte;
@@ -50,6 +52,17 @@ function seed(store,id='one'){
   store.versions.rows.push({_id:job.versionId});
   return job;
 }
+
+test('late completion cannot publish media or restore a deleting project',async()=>{
+  const store=fixture(),job=seed(store);
+  store.projects.rows[0].status='deleting';
+  store.artifacts.rows.push({_id:'late',state:'uploading'});
+  const outcome=await finishJob(store,job,'succeeded',{},store.artifacts.rows[0]);
+  assert.equal(outcome,'cancelled');
+  assert.equal(store.projects.rows[0].status,'deleting');
+  assert.equal(store.artifacts.rows[0].state,'uploading');
+  assert.equal(store.jobs.rows[0].active,false);
+});
 test('one supervisor slot, FIFO claim, private cancellation and terminal release',async()=>{
   const store=fixture();
   const token=await ownSlot(store);

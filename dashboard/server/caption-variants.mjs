@@ -1,3 +1,4 @@
+import {touchOwner} from './lifecycle-guard.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {z} from 'zod';
 import {receipt} from './generations.mjs';
@@ -16,7 +17,8 @@ export async function submitCaptionVariant(store,ownerId,projectId,key,body) {
   }
   try {
     return await store.client.withSession(session=>session.withTransaction(async()=>{
-      const replay=await existing(session);if(replay)return replay;
+      await touchOwner(store,ownerId,session);
+  const replay=await existing(session);if(replay)return replay;
       const project=await store.projects.findOne({_id:projectId,ownerId},{session});
       const source=await store.versions.findOne({_id:args.sourceVersionId,projectId,ownerId,state:'ready'},{session});
       if(!project||!source)return {status:404,error:'SOURCE_NOT_FOUND'};

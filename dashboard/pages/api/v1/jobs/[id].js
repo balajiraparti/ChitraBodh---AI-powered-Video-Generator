@@ -14,6 +14,7 @@ export default async function handler(req,res){
       return cancelled?res.status(202).json(await jobStatus(store,cancelled)):res.status(404).end();
     }
     const job=await store.jobs.findOne({_id:String(req.query.id),ownerId});
+  if(job&&await store.projects.findOne({_id:job.projectId,ownerId,status:{$in:['deleting','deleted']}}))return res.status(404).end();
     return job?res.json(await jobStatus(store,job)):res.status(404).end();
   }catch{return res.status(503).end();}
 }

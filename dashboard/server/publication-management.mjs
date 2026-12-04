@@ -1,3 +1,4 @@
+import {touchOwner} from './lifecycle-guard.mjs';
 import {z} from 'zod';
 import {publicationEligibility,publicationView} from './publications.mjs';
 import {publicationTiming,timingInput} from './publication-timing.mjs';
@@ -7,6 +8,7 @@ const cancel=z.object({expectedRevision:revision}).strict();
 export async function managePublication(store,owner,id,action,body,now=new Date()){
   if(!['edit','cancel','resume'].includes(action)||!(action==='cancel'?cancel:edit).safeParse(body).success)return {status:400,error:'INVALID_REQUEST'};
   return store.client.withSession(session=>session.withTransaction(async()=>{
+    await touchOwner(store,owner,session);
     const row=await store.publishJobs.findOne({_id:id,ownerId:owner},{session});
     if(!row)return {status:404,error:'NOT_FOUND'};
     if((row.revision??1)!==body.expectedRevision)return {status:409,error:'STALE_PUBLICATION'};

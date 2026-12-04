@@ -43,14 +43,14 @@ export async function projectPage(store,ownerId,query={},now=new Date(),secret=p
     {$lookup:{from:'artifacts',localField:'jobs.artifactId',foreignField:'_id',pipeline:[
       {$match:{ownerId}},{$project:{state:1,expiresAt:1,ownerId:1}}
     ],as:'media'}},
-    {$project:{topic:1,createdAt:1,jobs:1,media:1}}
+    {$project:{topic:1,revision:1,createdAt:1,jobs:1,media:1}}
   ]).toArray();
   const hasMore=rows.length>limit;
   const visible=rows.slice(0,limit);
   const items=visible.map(row=>{
     const job=row.jobs[0],artifact=row.media[0];
     const state=job?.state==='succeeded'?(canReadMedia(artifact,ownerId,now)?'ready':'expired'):(job?.state ?? 'draft');
-    return {id:row._id,topic:row.topic,createdAt:row.createdAt.toISOString(),state,mediaUrl:state==='ready'?'/api/v1/media/'+artifact._id:null,stage:job?.stage ?? null,cancelRequested:job?.cancelRequested ?? false,
+    return {id:row._id,revision:row.revision??1,topic:row.topic,createdAt:row.createdAt.toISOString(),state,mediaUrl:state==='ready'?'/api/v1/media/'+artifact._id:null,stage:job?.stage ?? null,cancelRequested:job?.cancelRequested ?? false,
       jobId:job?._id ?? null,expiresAt:artifact?.expiresAt?.toISOString() ?? null};
   });
   return {items,page:{limit,hasMore,nextCursor:hasMore?cursorFor(visible.at(-1),ownerId,until,expires,secret):null},serverNow:now.toISOString()};

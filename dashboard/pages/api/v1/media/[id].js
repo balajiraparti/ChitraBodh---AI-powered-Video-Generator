@@ -14,9 +14,9 @@ export default async function handler(req,res){
   try{
     const ownerId=await currentOwner(req);
     if(!ownerId)return res.status(401).end();
-    const {artifacts}=await services();
+    const {artifacts,projects}=await services();
     const artifact=await artifacts.findOne({_id:String(req.query.id),ownerId});
-    if(!artifact)return res.status(404).end();
+    if(!artifact||await projects.findOne({_id:artifact.projectId,ownerId,status:{$in:['deleting','deleted']}}))return res.status(404).end();
     if(!canReadMedia(artifact,ownerId))return res.status(410).end();
     const range=req.headers.range;
     if(range && !/^bytes=(?:[0-9]+-[0-9]*|-[0-9]+)$/.test(range))return res.status(416).end();

@@ -1,5 +1,20 @@
 # Vercel pilot deployment
 
+## Production origin change — 2 December 2026
+
+The requested canonical production origin is `https://chitrabodh.vercel.app`.
+Configure these three Production variables together, then redeploy the existing production revision:
+
+```dotenv
+CHITRABODH_PUBLIC_URL=https://chitrabodh.vercel.app
+BETTER_AUTH_URL=https://chitrabodh.vercel.app
+INSTAGRAM_REDIRECT_URI=https://chitrabodh.vercel.app/api/v1/instagram/callback
+```
+
+Page and API paths stay relative. Authentication, Instagram configuration and publishing media URLs derive from these origins; do not replace relative routes or change localhost development settings. Preserve all signing secrets and token encryption keys. Restart any separately hosted publishing worker with the same public origin. Existing browser sessions are domain-specific: sign in again on the new address and start a fresh Instagram connection attempt.
+
+Meta must allow the exact new callback and use the new origin for applicable website/domain settings. Keep old callback access only during a deliberate migration; remove the obsolete callback after successful reconnection. Verify the new Vercel alias belongs to this project before changing environment variables. Check homepage, sign-in/sign-up origin handling, private route redirects, callback configuration and public media fetch URLs after redeployment. Historical deployment evidence below is unchanged. Current execution status is tracked in PROJECT_STATUS.md.
+
 Prepared 25 November 2026. The repository-root `vercel.json` uses the Next.js dashboard service and four Docker-based Vercel Daemons. Import branch `dev` with repository root `./`. Do not select `dashboard` as the project root: workers need the repository build context.
 
 ## Staged activation

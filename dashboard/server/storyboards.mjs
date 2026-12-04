@@ -1,3 +1,4 @@
+import {touchOwner} from './lifecycle-guard.mjs';
 import {randomUUID,createHash} from 'node:crypto';
 import {ObjectId} from 'mongodb';
 import {z} from 'zod';
@@ -21,7 +22,7 @@ export async function readStoryboard(store,ownerId,id){
  if(!head)return fail(404,'STORYBOARD_NOT_FOUND');
  if(head.plan&&head.expiresAt<=new Date())return fail(410,'STORYBOARD_EXPIRED');
  const project=await store.projects.findOne({_id:head.projectId,ownerId});
- if(!project)return fail(404,'PROJECT_NOT_FOUND');
+ if(!project||['deleting','deleted'].includes(project.status))return fail(404,'PROJECT_NOT_FOUND');
  const operation=head.operationId?await store.storyboardOperations.findOne({_id:head.operationId,ownerId}):null;
  const active=await store.jobs.findOne({ownerId,active:true},{projection:{_id:1}});
  const candidate=operation?.state==='succeeded'&&operation.candidateState==='pending'?operation.plan:null;
@@ -42,11 +43,12 @@ export async function storyboardCommand(store,ownerId,id,action,key,body){
   try{await store.db.collection('storyboardAdmissions').updateOne({_id:ownerId},{$setOnInsert:{sequence:0}},{upsert:true});}catch(error){if(error.code!==11000)throw error;}
  }
  try{return await store.client.withSession(session=>session.withTransaction(async()=>{
+  await touchOwner(store,ownerId,session);
   const opts={session};
   const replay=await store.storyboardReceipts.findOne({_id:commandId},opts);
   if(replay)return replay.signature===signature?replay.result:fail(409,'KEY_REUSED');
   const project=await store.projects.findOne({_id:id,ownerId},opts);
-  if(!project)return fail(404,'PROJECT_NOT_FOUND');
+  if(!project||['deleting','deleted'].includes(project.status))return fail(404,'PROJECT_NOT_FOUND');
   const head=await store.storyboardHeads.findOne({_id:id,ownerId},opts),now=new Date();
   // Share a write with draft deletion so concurrent admission cannot write-skew.
   if(action==='start'&&project.status==='draft')await store.projects.updateOne({_id:id,ownerId,status:'draft'},{$inc:{lifecycleFence:1}},opts);
@@ -119,7 +121,7 @@ export async function storyboardCommand(store,ownerId,id,action,key,body){
    await store.projects.updateOne({_id:id,revision:head.projectRevision},{$set:{status:'generating',activeJobId:job._id,updatedAt:now},$inc:{revision:1}},opts);
    result={status:202,data:receipt(job)};
   }
-  await store.storyboardReceipts.insertOne({_id:commandId,ownerId,signature,result,expiresAt:new Date(+now+2*86400000)},opts);
+  await store.storyboardReceipts.insertOne({_id:commandId,ownerId,projectId:id,signature,result,expiresAt:new Date(+now+2*86400000)},opts);
   return result;
  }));}catch(e){if(e.code!==11000)throw e;const receipt=await store.storyboardReceipts.findOne({_id:commandId});return receipt?(receipt.signature===signature?receipt.result:fail(409,'KEY_REUSED')):fail(409,'STORYBOARD_BUSY');}
 }

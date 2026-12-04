@@ -1,3 +1,4 @@
+import {ownerDeleted} from './lifecycle-guard.mjs';
 import {database} from './database.mjs';
 import { mongodbAdapter } from 'better-auth/adapters/mongodb';
 import { createHash } from 'node:crypto';
@@ -33,9 +34,11 @@ export async function reserve(limits,key,max,ms) {
 }
 export async function currentOwner(req) {
   if (!req.headers.cookie) return null;
-  const {auth} = await services();
+  const store = await services();
+  const {auth}=store;
   const session = await auth.api.getSession({headers:fromNodeHeaders(req.headers)});
-  return session?.user.id ?? null;
+  const owner=session?.user.id;
+  return owner&&!await ownerDeleted(store,owner)?owner:null;
 }
 export async function privatePage({req,res}) {
   res.setHeader('Cache-Control','private, no-store');

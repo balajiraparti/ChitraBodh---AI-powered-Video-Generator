@@ -5262,6 +5262,321 @@
           }
         }
       }
+    },
+    "/api/v1/projects/{projectId}/deletion": {
+      "post": {
+        "summary": "Request full project deletion",
+        "operationId": "requestProjectDeletion",
+        "description": "Implemented F18. Same-origin authenticated JSON request. Account deletion requires session age <=5 minutes and revokes access immediately. Cleanup is asynchronous; published Instagram copies remain. Resource-scoped retries return the existing receipt while authenticated.",
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "confirmed",
+                  "expectedRevision"
+                ],
+                "properties": {
+                  "confirmed": {
+                    "const": true
+                  },
+                  "expectedRevision": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted; cleanup pending, not necessarily complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "state",
+                    "scope",
+                    "projectId",
+                    "statusUrl"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "state": {
+                      "enum": [
+                        "pending",
+                        "retrying",
+                        "completed"
+                      ]
+                    },
+                    "scope": {
+                      "enum": [
+                        "project",
+                        "account"
+                      ]
+                    },
+                    "projectId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "statusUrl": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Signed out or session revoked"
+          },
+          "403": {
+            "description": "Origin mismatch or RECENT_SIGN_IN_REQUIRED"
+          },
+          "404": {
+            "description": "Private or missing project"
+          },
+          "409": {
+            "description": "PROJECT_CHANGED; reload before confirming"
+          },
+          "415": {
+            "description": "JSON required"
+          },
+          "503": {
+            "description": "Retryable service failure"
+          }
+        }
+      }
+    },
+    "/api/v1/me/account": {
+      "delete": {
+        "summary": "Request account deletion",
+        "operationId": "requestAccountDeletion",
+        "description": "Implemented F18. Same-origin authenticated JSON request. Account deletion requires session age <=5 minutes and revokes access immediately. Cleanup is asynchronous; published Instagram copies remain. Resource-scoped retries return the existing receipt while authenticated.",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "confirmed"
+                ],
+                "properties": {
+                  "confirmed": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted; cleanup pending, not necessarily complete",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "state",
+                    "scope",
+                    "projectId",
+                    "statusUrl"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "state": {
+                      "enum": [
+                        "pending",
+                        "retrying",
+                        "completed"
+                      ]
+                    },
+                    "scope": {
+                      "enum": [
+                        "project",
+                        "account"
+                      ]
+                    },
+                    "projectId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "statusUrl": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Signed out or session revoked"
+          },
+          "403": {
+            "description": "Origin mismatch or RECENT_SIGN_IN_REQUIRED"
+          },
+          "404": {
+            "description": "Private or missing project"
+          },
+          "409": {
+            "description": "PROJECT_CHANGED; reload before confirming"
+          },
+          "415": {
+            "description": "JSON required"
+          },
+          "503": {
+            "description": "Retryable service failure"
+          }
+        }
+      }
+    },
+    "/api/v1/deletions/{id}": {
+      "get": {
+        "summary": "Read an owned deletion receipt",
+        "operationId": "readDeletionReceipt",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "state",
+                    "scope",
+                    "projectId",
+                    "statusUrl"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "state": {
+                      "enum": [
+                        "pending",
+                        "retrying",
+                        "completed"
+                      ]
+                    },
+                    "scope": {
+                      "enum": [
+                        "project",
+                        "account"
+                      ]
+                    },
+                    "projectId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "statusUrl": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Signed out"
+          },
+          "404": {
+            "description": "Missing or foreign receipt"
+          },
+          "503": {
+            "description": "Unavailable"
+          }
+        }
+      }
     }
   },
   "components": {

@@ -33,6 +33,8 @@ export async function saveDraft(projects,ownerId,id,body,key,defaults={}) {
     // Preserve topic-only retry keys issued by older clients.
     const fingerprint=Object.keys(choices).length ? JSON.stringify([topic,settings.voiceCatalogId,settings.captions]) : topic;
     const draft={_id,ownerId,topic,...settings,initialDigest:createHash('sha256').update(fingerprint).digest('hex'),status:'draft',revision:1,createdAt:now,updatedAt:now};
+    const existing=await projects.findOne({_id,ownerId});
+    if(existing)return existing.status==='draft'&&existing.initialDigest===draft.initialDigest?{status:200,data:view(existing)}:{status:409};
     try { await projects.insertOne(draft);return {status:201,data:view(draft)}; }
     catch(error){
       if(error.code!==11000)throw error;

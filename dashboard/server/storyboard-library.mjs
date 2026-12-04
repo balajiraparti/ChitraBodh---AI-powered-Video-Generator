@@ -1,3 +1,4 @@
+import {touchOwner} from './lifecycle-guard.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {checkedStoryboard,storyboardHash} from '../../src/storyboard.ts';
 
@@ -12,12 +13,15 @@ export async function copyStoryboard(store,ownerId,snapshotId,key){
  if(typeof key!=='string'||!/^[a-f0-9-]{36}$/.test(key)||typeof snapshotId!=='string')return {status:400,error:'INVALID_REQUEST'};
  const id=createHash('sha256').update(JSON.stringify(['storyboard-copy',ownerId,key,snapshotId])).digest('hex');
  return store.client.withSession(session=>session.withTransaction(async()=>{
+  await touchOwner(store,ownerId,session);
   const opts={session},now=new Date();
   const source=await store.storyboardSnapshots.findOne({_id:snapshotId,ownerId,expiresAt:{$gt:now}},opts);
   if(!source)return {status:404,error:'STORYBOARD_NOT_FOUND'};
-  if(await store.projects.findOne({_id:id,ownerId},opts))return {status:200,data:{id}};
+  const prior=await store.projects.findOne({_id:id,ownerId},opts);
+  if(prior)return ['deleted','deleting'].includes(prior.status)?{status:409,error:'PROJECT_DELETED'}:{status:200,data:{id}};
   const original=await store.projects.findOne({_id:source.boardId,ownerId},opts);
-  if(!original)return {status:404,error:'PROJECT_NOT_FOUND'};
+  if(!original||['deleting','deleted'].includes(original.status))return {status:404,error:'PROJECT_NOT_FOUND'};
+  await store.projects.updateOne({_id:original._id,ownerId},{$inc:{lifecycleFence:1}},opts);
   const plan=checkedStoryboard(source.plan),settings=source.settings||{voiceCatalogId:original.voiceCatalogId,captions:original.captions},topic=source.topic||original.topic;
   await store.projects.insertOne({_id:id,ownerId,topic,...settings,status:'draft',revision:1,createdAt:now,updatedAt:now},opts);
   await store.storyboardHeads.insertOne({_id:id,ownerId,projectId:id,projectRevision:1,revision:1,plan,planHash:storyboardHash(plan,settings),settings,topic,state:'editable',expiresAt:source.expiresAt},opts);

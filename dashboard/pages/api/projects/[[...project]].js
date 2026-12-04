@@ -1,3 +1,4 @@
+import {ownerMutation,inSession} from '../../../server/lifecycle-guard.mjs';
 import {currentOwner,services} from '../../../server/auth.mjs';
 import {preferences} from '../../../server/preferences.mjs';
 import {projectPage,LibraryQueryError} from '../../../server/library.mjs';
@@ -26,7 +27,8 @@ export default async function handler(req,res) {
     }
     if(req.method!==(id?'PATCH':'POST'))return res.status(405).end();
     if(req.headers.origin!==origin)return res.status(403).end();
-    const result=await saveDraft(projects,owner,id,req.body,req.headers['idempotency-key'],id?{}:await preferences(store.preferences,owner));
+    const defaults=id?{}:await preferences(store.preferences,owner);
+    const result=await ownerMutation(store,owner,session=>saveDraft(inSession(projects,session),owner,id,req.body,req.headers['idempotency-key'],defaults));
     if(!result.data)return res.status(result.status).end();
     if(result.status===201)res.setHeader('Location','/api/projects/'+result.data.id);
     return res.status(result.status).json(result.data);

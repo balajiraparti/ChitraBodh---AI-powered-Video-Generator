@@ -11,7 +11,7 @@ export default function DeleteDraft({draft,disabled,onBusy,onDeleted}){
    const response=await fetch('/api/projects/'+encodeURIComponent(draft.id),{method:'DELETE',headers:{'Content-Type':'application/json','Idempotency-Key':key.current},body:JSON.stringify({expectedRevision:draft.revision,confirmed:true})});
    const data=await response.json().catch(()=>null);
    if(!response.ok){
-    const messages={DRAFT_CHANGED:'This draft changed in another tab. Close this dialog and reopen the saved draft.',DRAFT_HAS_HISTORY:'This draft already has storyboard or video history. Deleting used projects is not available yet.'};
+    const messages={DRAFT_CHANGED:'This draft changed in another tab. Close this dialog and reopen the saved draft.',DRAFT_HAS_HISTORY:'This draft already has storyboard or video history. Use Delete project in My videos to remove its history and files.'};
     setError(messages[data?.error?.code]||(response.status===401?'Sign in again before deleting.':response.status===404?'This draft is no longer available. Return to My videos.':'Could not confirm deletion. Retry to check the same request.'));return;
    }
    dialog.current.close();await onDeleted();

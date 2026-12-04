@@ -1,3 +1,4 @@
+import LifecycleDelete from '../components/LifecycleDelete';
 import Link from 'next/link';
 import {useEffect,useState} from 'react';
 import {currentOwner,services} from '../server/auth.mjs';
@@ -21,6 +22,9 @@ function LibraryView({initial}){
   const [now,setNow]=useState(Date.parse(initial.serverNow));
   const [loading,setLoading]=useState(false);
   const [error,setError]=useState('');
+  const [deletion,setDeletion]=useState(null);
+  async function checkDeletion(){try{const r=await fetch(deletion.statusUrl);if(!r.ok)throw Error();setDeletion(await r.json());}catch{setError('Could not check cleanup. The request remains saved; try again.');}}
+  const deletionNotice=deletion&&<p role="status">{deletion.state==='completed'?'Project cleanup completed.':'Deletion requested. Access is removed; background cleanup is pending.'} {deletion.state!=='completed'&&<button onClick={checkDeletion}>Check cleanup status</button>}</p>;
   const [refreshError,setRefreshError]=useState(false);
   useEffect(()=>{
     const deadlines=items.filter(item=>item.state==="ready").map(item=>Date.parse(item.expiresAt)).filter(time=>time>now);
@@ -68,8 +72,8 @@ function LibraryView({initial}){
     }catch{setError('Could not load more videos. Try again.');}
     finally{setLoading(false);}
   }
-  if(items.length)return <>
-    <div className="library-heading"><h1>My videos</h1><Link href="/storyboards">Saved storyboards</Link><Link className="action" href="/create?new=1">Create a video</Link></div>
+  if(items.length)return <>{deletionNotice}
+    <div className="library-heading"><h1 id="library-title" tabIndex={-1}>My videos</h1><Link href="/storyboards">Saved storyboards</Link><Link href="/deletions">Deletion status</Link><Link className="action" href="/create?new=1">Create a video</Link></div>
     {refreshError&&<p role="status">Could not refresh progress. Reconnecting…</p>}
     <p>Videos are available for two hours after they are ready. Download before they expire.</p><ul className="project-list compact-library">{items.map(item=>{
       const state=item.state==='ready' && Date.parse(item.expiresAt)<=now?'expired':item.state;
@@ -82,12 +86,13 @@ function LibraryView({initial}){
         <small className="state-chip">{status}</small>
         <h2><Link href={href}>{title.slice(0,72).join('')}{title.length>72?'…':''}</Link></h2>
         <p>{timestamp?<>{item.expiresAt?(state==='expired'?'Expired':'Available until'):'Created'} <time dateTime={timestamp}>{timestamp.slice(0,16).replace('T',' ')} UTC</time></>:'Saved draft'}</p>
+        <LifecycleDelete project={item} onDeleted={receipt=>{setDeletion(receipt);setItems(rows=>rows.filter(row=>row.id!==item.id));document.getElementById('library-title')?.focus();}}/>
       </li>;
     })}</ul>
     {page.hasMore&&<button className="action" onClick={loadMore} disabled={loading}>{loading?'Loading…':'Load more'}</button>}
     {error&&<p role="alert">{error}</p>}
   </>;
-  return <><h1>My videos</h1><Link href="/storyboards">Saved storyboards</Link><div className="library-grid"><section className="empty">
+  return <>{deletionNotice}{error&&<p role="alert">{error}</p>}<h1 id="library-title" tabIndex={-1}>My videos</h1><Link href="/storyboards">Saved storyboards</Link><Link href="/deletions">Deletion status</Link><div className="library-grid"><section className="empty">
     <img src="/empty-project.svg" width="48" height="48" alt=""/>
     <h2>Your first explanation starts with an idea.</h2><p>Start with a topic. Your finished videos will appear here.</p>
     <Link className="action" href="/create?new=1">Create your first explainer</Link></section><aside className="studio-note"><h2>Canvas preview</h2><div className="empty-frames" aria-hidden="true"><i/><i/></div><h2>Video availability</h2><p>Your videos are available for two hours after they are ready. Download a copy to keep it.</p><Link href="/preview">View the workspace example →</Link></aside></div></>;

@@ -1,3 +1,4 @@
+import {touchOwner} from './lifecycle-guard.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {z} from 'zod';
 import {receipt} from './generations.mjs';
@@ -35,7 +36,8 @@ export async function submitRevision(store,ownerId,projectId,key,body){
   }
   try{
     return await store.client.withSession(session=>session.withTransaction(async()=>{
-      const previous=await existing(session);
+      await touchOwner(store,ownerId,session);
+  const previous=await existing(session);
       if(previous)return previous;
       const project=await store.projects.findOne({_id:projectId,ownerId},{session});
       const source=await store.versions.findOne({_id:args.sourceVersionId,projectId,ownerId,state:'ready'},{session});

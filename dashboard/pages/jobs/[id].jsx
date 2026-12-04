@@ -11,6 +11,7 @@ export async function getServerSideProps({req,res,params}){
   if(!ownerId)return {redirect:{destination:'/sign-in',permanent:false}};
   const store=await services();
   const job=await store.jobs.findOne({_id:params.id,ownerId});
+  if(job&&await store.projects.findOne({_id:job.projectId,ownerId,status:{$in:['deleting','deleted']}}))return {notFound:true};
   return job?{props:{initial:await jobStatus(store,job)}}:{notFound:true};
 }
 const stages={queued:'Queued',planning:'Planning',narration:'Creating narration',animating:'Animating',finishing:'Checking export',uploading:'Uploading video'};

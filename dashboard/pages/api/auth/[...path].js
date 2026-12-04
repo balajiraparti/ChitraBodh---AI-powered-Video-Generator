@@ -1,3 +1,5 @@
+import {ObjectId} from 'mongodb';
+import {ownerDeleted} from '../../../server/lifecycle-guard.mjs';
 import { z } from 'zod';
 import { services,reserve } from '../../../server/auth.mjs';
 import { fromNodeHeaders } from 'better-auth/node';
@@ -15,7 +17,8 @@ export default async function handler(req,res) {
   res.setHeader('Referrer-Policy','no-referrer');
   const path=req.query.path.join('/');
   try {
-    const {auth,origin,limits}=await services();
+    const store=await services();
+    const {auth,origin,limits}=store;
     if(req.method==='POST' && req.headers.origin!==origin) return res.status(403).json({code:'AUTH_ORIGIN_MISMATCH'});
     if(req.method==='POST' && (path==='sign-up' || path==='sign-in')) {
       if(path==='sign-up'&&process.env.PILOT_SIGNUP_ENABLED==='false')return res.status(403).json({code:'REGISTRATION_CLOSED',message:'Registration is closed during the pilot. Use your existing testing account.'});
@@ -26,6 +29,7 @@ export default async function handler(req,res) {
       const result=path==='sign-up'
         ? await auth.api.signUpEmail({headers:fromNodeHeaders(req.headers),body:{email:email.data,password,name:email.data.split('@')[0]},asResponse:true})
         : await auth.api.signInEmail({headers:fromNodeHeaders(req.headers),body:{email:email.data,password},asResponse:true});
+      if(result.ok){const data=await result.clone().json();if(data.user?.id&&await ownerDeleted(store,data.user.id)){const ids=ObjectId.isValid(data.user.id)?[data.user.id,new ObjectId(data.user.id)]:[data.user.id];await store.db.collection('session').deleteMany({userId:{$in:ids}});return res.status(410).json({message:'Account deletion is in progress.'});}}
       return respondToCredentialResult(res,result,path);
     }
     const logout=req.method==='POST' && path==='sign-out';

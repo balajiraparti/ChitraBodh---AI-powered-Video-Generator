@@ -7,7 +7,7 @@ export async function getServerSideProps({req,res,params}){
   res.setHeader('Cache-Control','private, no-store');
   const ownerId=await currentOwner(req);if(!ownerId)return {redirect:{destination:'/sign-in',permanent:false}};
   const store=await services(),job=await store.jobs.findOne({_id:params.id,ownerId,state:'succeeded'});
-  if(!job?.artifactId)return {notFound:true};
+  if(!job?.artifactId||await store.projects.findOne({_id:job.projectId,ownerId,status:{$in:['deleting','deleted']}}))return {notFound:true};
   const version=await store.versions.findOne({_id:job.versionId,ownerId});
   return {props:{job:await jobStatus(store,job),artifactId:job.artifactId,versionNumber:version?.number??1}};
 }

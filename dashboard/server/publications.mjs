@@ -1,3 +1,4 @@
+import {touchOwner,ownerDeleted} from './lifecycle-guard.mjs';
 import {createHash,randomBytes,randomUUID} from 'node:crypto';
 import {z} from 'zod';
 import {safeConnection,openToken} from './instagram.mjs';
@@ -25,7 +26,8 @@ export async function submitPublication(store,owner,key,body,now=new Date()){
   const args=parsed.data,signature=digest(JSON.stringify(args));
   const known=async(session)=>{const row=await store.publishJobs.findOne({ownerId:owner,key},{session});return row?(row.signature===signature?{status:202,data:publicationView(row)}:{status:409,error:'KEY_REUSED'}):null;};
   try{return await store.client.withSession(session=>session.withTransaction(async()=>{
-    const prior=await known(session);if(prior)return prior;
+    await touchOwner(store,owner,session);
+  const prior=await known(session);if(prior)return prior;
     const e=await publicationEligibility(store,owner,args.artifactId,args.connectionId,now,session);
     if(e.reason)return {status:e.reason==='MEDIA_NOT_FOUND'?404:422,error:e.reason};
     const {artifact,connection}=e;
@@ -50,8 +52,9 @@ const lease=(row,now=new Date())=>({_id:row._id,fence:row.fence,leaseOwner:row.l
 export async function savePublication(store,row,fields,delay=0){
   return (await store.publishJobs.updateOne(lease(row),{$set:{...fields,nextRunAt:new Date(Date.now()+delay),leaseUntil:new Date(0)}})).matchedCount===1;
 }
-async function dispatchGuard(store,row,state){
+async function dispatchGuard(store,row,state,grant){
   return store.client.withSession(session=>session.withTransaction(async()=>{
+    await touchOwner(store,row.ownerId,session);
     const now=new Date();
     const current=await store.publishJobs.findOne({...lease(row,now),state:row.state},{session});
     if(!current||+row.deadlineAt<=+now||+(row.dueAt??row.createdAt)>+now)return false;
@@ -62,13 +65,16 @@ async function dispatchGuard(store,row,state){
     await store.instagramConnections.updateOne({_id:c._id},{$inc:{publishGuard:1}},{session});
     await store.artifacts.updateOne({_id:a._id},{$inc:{publishGuard:1}},{session});
     await store.projects.updateOne({_id:p._id},{$inc:{publishGuard:1}},{session});
-    await store.publishJobs.updateOne(lease(row,now),{$set:{state,...(state==='publishing'?{dispatchIntentAt:now}:{})}},{session});return true;
+    await store.publishJobs.updateOne(lease(row,now),{$set:{state,...(state==='publishing'?{dispatchIntentAt:now}:{})}},{session});
+    if(grant)await store.mediaGrants.insertOne(grant,{session});
+    return true;
   }));
 }
 export async function resolvePublishingMedia(store,token,now=new Date()){
   if(typeof token!=='string'||!/^[\w-]{43}$/.test(token))return null;
   const grant=await store.mediaGrants.findOne({_id:digest(token),expiresAt:{$gt:now}});if(!grant)return null;
   const row=await store.publishJobs.findOne({_id:grant.publishJobId,artifactId:grant.artifactId,state:{$in:['preparing','processing','publishing','outcome_unknown']}});if(!row)return null;
+  if(store.accountGuards&&await ownerDeleted(store,row.ownerId))return null;
   const c=await store.instagramConnections.findOne({_id:row.ownerId,connectionId:row.connectionId,accountId:row.accountIdSnapshot,dispatchEpoch:row.connectionEpoch,status:'connected',tokenExpiresAt:{$gt:now}});if(!c)return null;
   const project=await store.projects.findOne({_id:row.projectId,ownerId:row.ownerId,deletedAt:{$exists:false},status:{$ne:'deleting'}});if(!project)return null;
   const a=await store.artifacts.findOne({_id:row.artifactId,ownerId:row.ownerId});return canReadMedia(a,row.ownerId,now)?a:null;
@@ -104,9 +110,8 @@ export async function runPublicationStep(store,row,config,provider,origin){
       await provider.verify(row.accountIdSnapshot,token);
       const payload=await store.publishPayloads.findOne({_id:row._id,expiresAt:{$gt:new Date()}});
       if(!payload)return fail('The post description has expired.');
-      if(!await dispatchGuard(store,row,'preparing'))return fail('The video or connection is no longer eligible.');
       const grantToken=randomBytes(32).toString('base64url');
-      await store.mediaGrants.insertOne({_id:digest(grantToken),publishJobId:row._id,artifactId:row.artifactId,expiresAt:row.mediaExpiresAt});
+      if(!await dispatchGuard(store,row,'preparing',{_id:digest(grantToken),publishJobId:row._id,artifactId:row.artifactId,expiresAt:row.mediaExpiresAt}))return fail('The video or connection is no longer eligible.');
       dispatched=true;
       const containerId=await provider.create(row.accountIdSnapshot,token,origin+'/api/v1/publishing-media/'+grantToken,payload.description);
       return savePublication(store,row,{state:'processing',containerId,safeError:null},60000);

@@ -1,3 +1,4 @@
+import {touchOwner} from './lifecycle-guard.mjs';
 import {randomUUID} from 'node:crypto';
 import {z} from 'zod';
 import {preferences} from './preferences.mjs';
@@ -29,7 +30,8 @@ export async function submitGeneration(store,ownerId,key,body) {
   }
   try {
     return await client.withSession(session=>session.withTransaction(async()=>{
-      const existing=await known(session);
+      await touchOwner(store,ownerId,session);
+  const existing=await known(session);
       if(existing)return existing;
       const projectId=args.projectId ?? randomUUID();
       let draft;

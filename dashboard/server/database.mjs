@@ -9,10 +9,12 @@ async function connect(){
   const client=new MongoClient(process.env.MONGODB_URI,{serverSelectionTimeoutMS:5000});
   const db=client.db();
   const store={client};
-  for(const name of ['jobs','versions','projects','artifacts','workerSlots','preferences','instagramConnections','publishJobs','publishPayloads','mediaGrants'])store[name]=db.collection(name);
+  for(const name of ['accountGuards','lifecycleJobs','jobs','versions','projects','artifacts','workerSlots','preferences','instagramConnections','publishJobs','publishPayloads','mediaGrants'])store[name]=db.collection(name);
   for(const name of ['ideaCommands','ideaLocks','ideaPayloads','revisionInputs','revisionPlans','storyboardHeads','storyboardSnapshots','storyboardOperations','storyboardReceipts','approvedStoryboards'])store[name]=db.collection(name);
   try{
     await Promise.all([
+      store.lifecycleJobs.createIndex({ownerId:1,scope:1,projectId:1},{unique:true}),
+      store.lifecycleJobs.createIndex({state:1,lastAttemptAt:1,createdAt:1}),
       store.storyboardOperations.createIndex({ownerId:1,boardId:1},{unique:true,partialFilterExpression:{active:true}}),
       store.storyboardHeads.createIndex({ownerId:1,topicHash:1}),
       store.storyboardOperations.createIndex({active:1,state:1,leaseUntil:1,createdAt:1}),

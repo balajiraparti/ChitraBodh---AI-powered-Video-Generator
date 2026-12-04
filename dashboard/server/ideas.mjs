@@ -1,3 +1,4 @@
+import {touchOwner,ownerMutation} from './lifecycle-guard.mjs';
 import {ObjectId} from 'mongodb';
 import {createHash,randomUUID} from 'node:crypto';
 import {reserve} from './auth.mjs';
@@ -48,8 +49,8 @@ export async function brainstorm(store,owner,key,body,infer=suggestIdeas){
     if(afterLock)return afterLock;
     if(!await reserve(store.limits,'brainstorm:'+owner,6,60000))return fail(429,'RATE_LIMITED',60);
     if(!await reserve(store.limits,'brainstorm:global:day',60,day))return fail(429,'GLOBAL_BUDGET_REACHED',86400);
-    const claim=await ideaCommands.updateOne({_id:cmdId,hash,status:'running',leaseUntil:{$lte:new Date()}},
-      {$set:{attempt,leaseUntil,expiresAt:new Date(+now+2*day)}},{upsert:true}).catch(error=>{
+    const claim=await ownerMutation(store,owner,session=>ideaCommands.updateOne({_id:cmdId,hash,status:'running',leaseUntil:{$lte:new Date()}},
+      {$set:{ownerId:owner,scope,attempt,leaseUntil,expiresAt:new Date(+now+2*day)}},{upsert:true,session})).catch(error=>{
         if(error.code!==11000)throw error;
         return null;
       });
@@ -65,10 +66,16 @@ export async function brainstorm(store,owner,key,body,infer=suggestIdeas){
     const finished=new Date(),expiresAt=new Date(+finished+day);
     const data={draftId:draftId??null,...answer,historyExpiresAt:expiresAt.toISOString(),serverNow:finished.toISOString()};
     const committed=await store.client.withSession(session=>session.withTransaction(async()=>{
+      await touchOwner(store,owner,session);
+      if(draftId){
+       const draft=await store.projects.findOne({_id:draftId,ownerId:owner,status:'draft'},{session});
+       if(!draft)return;
+       await store.projects.updateOne({_id:draftId},{$inc:{lifecycleFence:1}},{session});
+      }
       const finish=await ideaCommands.updateOne({_id:cmdId,attempt,status:'running'},{$set:{status:'completed'}},{session});
       if(!finish.matchedCount)return;
-      await ideaPayloads.updateOne({_id:historyId},{$set:{pairs:[...pairs,{message,...answer}].slice(-6),expiresAt}},{session,upsert:true});
-      await ideaPayloads.insertOne({_id:cmdId,data,expiresAt},{session});
+      await ideaPayloads.updateOne({_id:historyId},{$set:{ownerId:owner,scope,pairs:[...pairs,{message,...answer}].slice(-6),expiresAt}},{session,upsert:true});
+      await ideaPayloads.insertOne({_id:cmdId,ownerId:owner,scope,data,expiresAt},{session});
       return true;
     }));
     return committed?{status:200,data}:(await replay())||fail(409,'COMMAND_IN_PROGRESS',2);

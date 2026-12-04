@@ -11,6 +11,7 @@ const {executePipeline}=await import('./worker-process.mjs');
 const {runPath,purgeRun,cleanup}=await import('../src/storage.ts');
 const {narratorChoices,narratorVoiceId}=await import('../dashboard/server/narrators.mjs');
 const {objectStorage,artifactStorage}=await import('../dashboard/server/filebase.mjs');
+const {cleanupLifecycle}=await import('../dashboard/server/lifecycle.mjs');
 const {uploadMedia,cleanupMedia}=await import('../dashboard/server/media.mjs');
 const storage=objectStorage();
 const store=await database();
@@ -45,6 +46,7 @@ const leaseHeartbeat = setInterval(() => {
 }, 1000);
 try{
   while(!stopping){
+    await cleanupLifecycle(store,artifactStorage);
     await cleanupMedia(store,artifactStorage);
     const job=await claimJob(store,token);
     if(!job){await cleanup();await new Promise(r=>setTimeout(r,1000));continue;}

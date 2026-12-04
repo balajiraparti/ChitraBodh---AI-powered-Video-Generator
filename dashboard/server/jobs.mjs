@@ -64,7 +64,8 @@ export async function finishJob(store,job,state,fields={},artifact,plan){
 }
 async function completeJob(store, current, state, fields, artifact, plan, session) {
     const job = current;
-    const outcome=current.cancelRequested?'cancelled':state;
+    const deletion=await store.projects.findOne({_id:job.projectId,ownerId:job.ownerId,status:{$in:['deleting','deleted']}},{session});
+    const outcome=current.cancelRequested||deletion?'cancelled':state;
     if(outcome==='succeeded' && artifact){
       const project=await store.projects.findOne({_id:job.projectId,ownerId:job.ownerId},{session});
       const times=expiryFor(project.firstReadyAt);
@@ -78,7 +79,7 @@ async function completeJob(store, current, state, fields, artifact, plan, sessio
     if(outcome==='cancelled')fields={...fields,safeError:null};
     await store.jobs.updateOne({_id:job._id,active:true},{$set:{state:outcome,active:false,finishedAt:new Date(),...fields}},{session});
     if(job.kind!=='caption')await store.versions.updateOne({_id:job.versionId},{$set:{state:outcome==='succeeded'?'ready':outcome}},{session});
-    await store.projects.updateOne({_id:job.projectId,activeJobId:job._id},{$set:{status:outcome==='succeeded'||['revision','caption'].includes(job.kind)?'ready':'draft',updatedAt:new Date()},$unset:{activeJobId:''}},{session});
+    await store.projects.updateOne({_id:job.projectId,activeJobId:job._id,status:{$nin:['deleting','deleted']}},{$set:{status:outcome==='succeeded'||['revision','caption'].includes(job.kind)?'ready':'draft',updatedAt:new Date()},$unset:{activeJobId:''}},{session});
     if(job.kind==='storyboard')await store.approvedStoryboards.deleteOne({_id:job.versionId},{session});
     if(job.kind==='revision')await store.revisionInputs.deleteOne({_id:job.versionId},{session});
     return outcome;
@@ -102,7 +103,7 @@ export async function cancelJob(store,ownerId,id){
       const stopped={state:'cancelled',active:false,cancelRequested:true,finishedAt:new Date()};
       await store.jobs.updateOne({_id:id,ownerId,active:true},{$set:stopped},{session});
       if(job.kind!=='caption')await store.versions.updateOne({_id:job.versionId},{$set:{state:'cancelled'}},{session});
-      await store.projects.updateOne({_id:job.projectId,activeJobId:id},{$set:{status:['revision','caption'].includes(job.kind)?'ready':'draft'},$unset:{activeJobId:''}},{session});
+      await store.projects.updateOne({_id:job.projectId,activeJobId:id,status:{$nin:['deleting','deleted']}},{$set:{status:['revision','caption'].includes(job.kind)?'ready':'draft'},$unset:{activeJobId:''}},{session});
       if(job.kind==='storyboard')await store.approvedStoryboards.deleteOne({_id:job.versionId},{session});
       if(job.kind==='revision')await store.revisionInputs.deleteOne({_id:job.versionId},{session});
       return {...job,...stopped};

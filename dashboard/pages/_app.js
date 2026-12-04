@@ -21,9 +21,9 @@ export default function Workspace({ Component, pageProps }) {
     return()=>events.off('routeChangeComplete',focusContent);
   },[events]);
   const publicPage = ['/', '/preview', '/sign-in'].includes(pathname);
-  const pageTitles={'/jobs/[id]':'Video progress and review','/storyboards':'Saved storyboards','/storyboards/[id]':'Storyboard studio','/publish/[id]':'Publish video','/preview':'Workspace preview'};
+  const pageTitles={'/deletions':'Deletion status','/jobs/[id]':'Video progress and review','/storyboards':'Saved storyboards','/storyboards/[id]':'Storyboard studio','/publish/[id]':'Publish video','/preview':'Workspace preview'};
   const current = destinations.find(([url]) => url === pathname);
-  const section = pathname.startsWith('/storyboards/') ? '/storyboards' : pathname.startsWith('/jobs/') ? '/dashboard' : pathname.startsWith('/publish/') ? '/scheduled' : pathname;
+  const section = pathname === '/deletions' ? '/dashboard' : pathname.startsWith('/storyboards/') ? '/storyboards' : pathname.startsWith('/jobs/') ? '/dashboard' : pathname.startsWith('/publish/') ? '/scheduled' : pathname;
   return <div id="daylight">
     <Head><title>{current?.[1] || pageTitles[pathname] || (pathname === '/sign-in' ? 'Sign in' : 'Educational explainers')} · Chitrabodh</title><link rel="icon" type="image/svg+xml" href="/favicon.svg" /><meta name="viewport" content="width=device-width, initial-scale=1" /></Head>
     <a className="skip" href="#content">Skip to content</a>
