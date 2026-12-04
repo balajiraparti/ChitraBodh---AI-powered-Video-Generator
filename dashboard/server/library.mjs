@@ -42,6 +42,10 @@ export async function projectPage(store,ownerId,query={},now=new Date(),secret=p
   const until=cursor?.until ?? +now;
   const expires=cursor?.expires ?? +now+15*60*1000;
   const match={ownerId,status:{$nin:['deleted','deleting']},createdAt:{$lte:new Date(until)}};
+  // Pre-filter by project status before joining jobs/artifacts whenever the target state allows it.
+  if(status==='ready'||status==='expired')match.status='ready';
+  else if(status==='draft')match.status='draft';
+  else if(status==='failed'||status==='cancelled')match.status={$in:['draft','ready']};
   if(q)match.topic={$regex:q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),$options:'i'};
   if(cursor)match.$or=[{createdAt:{$lt:new Date(cursor.time)}},{createdAt:new Date(cursor.time),_id:{$lt:cursor.id}}];
   const lookups=[

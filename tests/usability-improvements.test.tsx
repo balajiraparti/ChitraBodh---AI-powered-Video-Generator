@@ -76,18 +76,21 @@ test('library search and status filters validate inputs, scope by owner and bind
   assert.match(dashboardSrc,/Refresh status/);
 });
 
-test('storyboard preview caches shared timeline and defers offscreen SVG rendering when IntersectionObserver exists',()=>{
+test('storyboard preview caches shared timeline and matches SSR and initial client markup when deferred',()=>{
   const timeline=storyboardEstimate(demoPlan);
+  const eagerHtml=renderToStaticMarkup(<StoryboardPreview plan={demoPlan} timeline={timeline} sceneIndex={2} still={0.5}/>);
+  assert.match(eagerHtml,/<svg/);
+
   const ssrHtml=renderToStaticMarkup(<StoryboardPreview plan={demoPlan} timeline={timeline} sceneIndex={2} still={0.5} defer/>);
-  assert.match(ssrHtml,/<svg/);
+  assert.match(ssrHtml,/class="sb-placeholder"/);
+  assert.match(ssrHtml,/role="img"/);
+  assert.doesNotMatch(ssrHtml,/<svg/);
 
   const previous=(globalThis as any).IntersectionObserver;
   (globalThis as any).IntersectionObserver=class{};
   try{
-    const deferredHtml=renderToStaticMarkup(<StoryboardPreview plan={demoPlan} timeline={timeline} sceneIndex={2} still={0.5} defer/>);
-    assert.match(deferredHtml,/class="sb-placeholder"/);
-    assert.match(deferredHtml,/role="img"/);
-    assert.doesNotMatch(deferredHtml,/<svg/);
+    const clientHtml=renderToStaticMarkup(<StoryboardPreview plan={demoPlan} timeline={timeline} sceneIndex={2} still={0.5} defer/>);
+    assert.equal(clientHtml,ssrHtml);
   }finally{
     if(previous===undefined)delete (globalThis as any).IntersectionObserver;
     else (globalThis as any).IntersectionObserver=previous;
@@ -119,5 +122,13 @@ test('scheduled, create and publish pages render contextual setup status, edit i
 
   const publishHtml=renderToStaticMarkup(<Publish job={{jobId:'j1',mediaAvailable:true,mediaUrl:'/api/v1/media/a',captions:true,expiresAt:'2026-12-05T02:00:00Z'}} artifactId="a" versionNumber={1}/>);
   assert.match(publishHtml,/Refresh status/);
+});
+
+test('dashboard library keeps query sync via push and preserves empty onboarding view on errors',()=>{
+  const src=readFileSync('dashboard/pages/dashboard.js','utf8');
+  assert.match(src,/router\.push\('\/dashboard'\+\(qs\?'\?'\+qs:''\),undefined,\{shallow:true\}\)/);
+  assert.match(src,/router\.isReady/);
+  assert.match(src,/if\(items\.length\|\|hasFilter\)/);
+  assert.doesNotMatch(src,/if\(items\.length\|\|hasFilter\|\|error\)/);
 });
 

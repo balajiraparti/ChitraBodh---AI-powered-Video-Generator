@@ -48,8 +48,6 @@ services:
         sync: false
       - key: PILOT_SIGNUP_ENABLED
         value: "false"
-      - key: MONIKA_VOICE_ENABLED
-        value: "false"
       - key: AI_PROVIDER
         value: "gemini"
       - key: GEMINI_API
@@ -139,11 +137,6 @@ services:
           name: chitrabodh-pilot-web
           type: web
           envVarKey: ELEVENLABS_MALE_VOICE_ID
-      - key: MONIKA_VOICE_ENABLED
-        fromService:
-          name: chitrabodh-pilot-web
-          type: web
-          envVarKey: MONIKA_VOICE_ENABLED
       - key: CHITRABODH_PUBLIC_URL
         fromService:
           name: chitrabodh-pilot-web

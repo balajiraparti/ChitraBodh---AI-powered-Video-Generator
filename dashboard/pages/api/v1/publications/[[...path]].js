@@ -1,7 +1,7 @@
-import {managePublication} from '../../../../server/publication-management.mjs';
+import {managePublication,readPublication,checkPublication} from '../../../../server/publication-management.mjs';
 import {currentOwner,services,reserve} from '../../../../server/auth.mjs';
 import {instagramConfig} from '../../../../server/instagram.mjs';
-import {publishingOrigin,submitPublication,publicationView} from '../../../../server/publications.mjs';
+import {publishingOrigin,submitPublication} from '../../../../server/publications.mjs';
 import {publicationPage} from '../../../../server/publication-list.mjs';
 export default async function handler(req,res){
   res.setHeader('Cache-Control','private, no-store');
@@ -25,14 +25,13 @@ export default async function handler(req,res){
       return res.status(result.status).json(result.error?{error:{code:result.error}}:result.data);
     }
     if(parts.length===1&&req.method==='GET'){
-      const row=await store.publishJobs.findOne({_id:parts[0],ownerId:owner});return row?res.json(publicationView(row)):res.status(404).end();
+      const result=await readPublication(store,owner,parts[0]);
+      return result.status===404?res.status(404).end():res.json(result.data);
     }
     if(parts.length===2&&parts[1]==='check'&&req.method==='POST'){
       if(!await reserve(store.limits,'publish-check:'+owner,6,60000))return res.status(429).end();
-      const row=await store.publishJobs.findOne({_id:parts[0],ownerId:owner});if(!row)return res.status(404).end();
-      // Read-only provider reconciliation is queued; this action NEVER publishes again.
-      if(['outcome_unknown','needs_attention'].includes(row.state))await store.publishJobs.updateOne({_id:row._id,state:row.state},{$set:{state:'outcome_unknown',nextRunAt:new Date()}});
-      return res.status(202).json(publicationView(await store.publishJobs.findOne({_id:row._id,ownerId:owner})));
+      const result=await checkPublication(store,owner,parts[0]);
+      return result.status===404?res.status(404).end():res.status(result.status).json(result.data);
     }
     return res.status(405).end();
   }catch{return res.status(503).json({error:{code:'PUBLISHING_UNAVAILABLE'}});}

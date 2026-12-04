@@ -43,3 +43,9 @@ test('generation state and a lost conditional write cannot report successful del
  row.status='draft';store.projects.updateOne=async()=>({matchedCount:0});
  assert.equal((await deleteUnusedDraft(store,'alice','draft',randomUUID(),body)).error,'DRAFT_CHANGED');
 });
+test('draft deletion enforces owner deletion guard via touchOwner',async()=>{
+ const {store,row}=fixture();
+ store.accountGuards={findOne:async()=>({_id:'alice',state:'deleting'}),updateOne:async()=>{}};
+ await assert.rejects(deleteUnusedDraft(store,'alice','draft',randomUUID(),body),{code:'ACCOUNT_DELETING'});
+ assert.equal(row.status,'draft');
+});

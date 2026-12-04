@@ -5,6 +5,23 @@ import {publicationTiming,timingInput} from './publication-timing.mjs';
 const revision=z.number().int().positive();
 const edit=z.object({expectedRevision:revision,...timingInput.shape,description:z.string().max(8800).refine(v=>[...v].length<=2200).optional(),confirmed:z.literal(true)}).strict();
 const cancel=z.object({expectedRevision:revision}).strict();
+async function activePublication(store,owner,id){
+  const row=await store.publishJobs.findOne({_id:id,ownerId:owner});
+  if(!row||row.projectDeleted)return null;
+  if(await store.projects?.findOne({_id:row.projectId,ownerId:owner,status:{$in:['deleting','deleted']}}))return null;
+  return row;
+}
+export async function readPublication(store,owner,id){
+  const row=await activePublication(store,owner,id);
+  return row?{status:200,data:publicationView(row)}:{status:404};
+}
+export async function checkPublication(store,owner,id,now=new Date()){
+  const row=await activePublication(store,owner,id);
+  if(!row)return {status:404};
+  // Read-only provider reconciliation is queued; this action NEVER publishes again.
+  if(['outcome_unknown','needs_attention'].includes(row.state))await store.publishJobs.updateOne({_id:row._id,state:row.state},{$set:{state:'outcome_unknown',nextRunAt:now}});
+  return {status:202,data:publicationView((await store.publishJobs.findOne({_id:row._id,ownerId:owner}))??row)};
+}
 export async function managePublication(store,owner,id,action,body,now=new Date()){
   if(!['edit','cancel','resume'].includes(action)||!(action==='cancel'?cancel:edit).safeParse(body).success)return {status:400,error:'INVALID_REQUEST'};
   return store.client.withSession(session=>session.withTransaction(async()=>{

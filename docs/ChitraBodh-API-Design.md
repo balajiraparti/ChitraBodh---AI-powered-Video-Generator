@@ -42,7 +42,7 @@ Input checks:
 | Revision instruction | Trim; 1–1,000 code points |
 | Brainstorm message | Trim; 1–1,000; bounded server-side history; never accept client-supplied assistant/system messages |
 | Post description | 0–2,200 code points as initial product cap, also validate the active Meta profile at dispatch; not a claim of permanent provider limits |
-| Voice | Enabled curated catalog ID, selected model compatibility, actual account accessibility; never accept an arbitrary provider voice IwD |
+| Voice | Enabled curated catalog ID, selected model compatibility, actual account accessibility; never accept an arbitrary provider voice ID |
 | Language | `en-IN` working launch default; voice accent metadata must be truthful; Hindi/Hinglish unsupported until separately validated |
 | Timezone | Actual IANA zone, validated by timezone database, not just regex |
 | Date/time | Valid UTC instant; server clock is authoritative; reject past/ineligible schedules |
@@ -62,7 +62,7 @@ Response checks: whitelist DTO fields (never serialize a MongoDB document wholes
 | `POST /auth/sign-out` | no body → 204 | CSRF; revoke current session and clear cookie; repeated valid requests safe |
 | `GET /me` | session → 200 profile/settings | Includes current user, preferences, serverNow |
 | `PATCH /me/preferences` | settings + expectedRevision → 200 preferences | Validate enabled voice; changing defaults never changes queued jobs or old outputs |
-| `DELETE /me` | `{confirm:true,expectedRevision}` → 202 deletion receipt | Idempotency-Key required; fresh authentication ≤10 minutes; tombstone user/revoke sessions immediately; background deletion continues |
+| `DELETE /me/account` | `{confirm:true,expectedRevision}` → 202 deletion receipt | Idempotency-Key required; fresh authentication ≤5 minutes; tombstone user/revoke sessions immediately; background deletion continues |
 
 Registration is self-service; there is no operator invite allowlist. Do not apply Gmail-specific dot/plus rewriting. Rate-limit registration and sign-in per normalized email and IP; invalid credentials and duplicate-account errors must not expose secrets. Apply a password minimum of 12 characters and a maximum of 128 characters. Password hashing, comparison, and session handling remain the auth library's responsibility; no SMTP outbox is needed for this authentication flow.
 
@@ -78,7 +78,7 @@ All growing lists use `limit` (default 20, minimum 1, maximum 50) and opaque `cu
 
 Projects, versions, and publications sort by `(createdAt DESC, id DESC)`. Cursor contents include version, owner binding, route/filter hash, first-page upper bound, last timestamp/ID, and 15-minute expiry; sign with HMAC, validate in constant time, and do not embed topics or secrets. Query the next page with `createdAt < lastTime OR (createdAt = lastTime AND _id < lastId)`, plus the first-page upper bound and owner/filter predicates. Fetch limit+1, return at most limit. No total count or offset/page number.
 
-Filters: projects `filter=all|scheduled`; publications `state=<PublicationState>` and optional projectId. Versions are scoped by project. Curated voice catalog is bounded to 50 and unpaginated. Unknown filters/sorts return 400. Invalid/tampered/wrong-owner cursor returns 400 INVALID_CURSOR; expired cursor returns 400 CURSOR_EXPIRED; UI restarts listing. Different filters require a fresh cursor.
+Filters: projects `q` (topic substring) and `status=all|draft|active|ready|expired|failed|cancelled` (plus legacy `filter=all|scheduled`); publications `state=<PublicationState>` and optional projectId. Versions are scoped by project. Curated voice catalog is bounded to 50 and unpaginated. Unknown filters/sorts return 400. Invalid/tampered/wrong-owner cursor returns 400 INVALID_CURSOR; expired cursor returns 400 CURSOR_EXPIRED; UI restarts listing. Different filters require a fresh cursor.
 
 This is stable keyset traversal, not snapshot isolation: deletion/expiry and mutable status filters can change membership while paging. Newly created records appear after refresh, not inserted halfway into the first-page boundary. Never promise a frozen result set. Auth and expiry are evaluated on each page.
 
@@ -96,11 +96,11 @@ Paths below are relative to `/api/v1`. All require session unless explicitly sta
 |---|---|---|
 | `GET /voices` | → 200 voices | Bounded curated catalog, compatibility/enabled metadata; no paid-access promise |
 | `GET /voices/{voiceId}/sample` | → 200 audio or 404 | Only permitted curated sample; session, no live synthesis on click |
-| `GET /projects` | cursor/limit/filter → 200 ProjectPage | Owner/live-project filter; states computed from authoritative children |
+| `GET /projects` | cursor/limit/q/status/filter → 200 ProjectPage | Owner/live-project filter; states computed from authoritative children |
 | `POST /projects` I C | `{topic,title?}` → 201 Project | Draft only; Location header; no provider call |
 | `GET /projects/{projectId}` | → 200 Project | Includes selectedVersionId/activeJobId when applicable; not all history |
 | `PATCH /projects/{projectId}` C | `{expectedRevision,title?,topic?}` → 200 Project | Topic editable only before first version; later changes use revision or new generation |
-| `DELETE /projects/{projectId}` I C | `{expectedRevision}` → 202 DeletionReceipt | Tombstone before purge; cancels pending jobs; in-flight publication may complete |
+| `DELETE /projects/{id}` / `POST /projects/{projectId}/deletion` I C | `{expectedRevision}` → 200 (unused draft) / 202 DeletionReceipt (project) | Draft deletion rejects projects with storyboards/video history; project deletion tombstones before purge, cancels pending jobs, and excludes deleted projects from `/scheduled` |
 | `POST /ideas/brainstorm` I C | `{draftId or conversationId, message}` → 200 BrainstormReply | Owned ungenerated draft or owner-scoped unsaved editor; exact Origin + JSON; one in-flight brainstorm/user; max six recent pairs/8,000 input chars; six requests/minute |
 | `GET /projects/{projectId}/versions` | cursor/limit → 200 VersionPage | Metadata only; includes expired states, never expired scripts |
 | `POST /projects/{projectId}/selection` C | `{versionId,expectedRevision}` → 200 Project | Same project/owner, ready and unexpired; no change to publication payload |

@@ -84,7 +84,7 @@ function LibraryView({initial}){
     if(cursor)params.set('cursor',cursor);
     return params.toString();
   }
-  async function applyFilters(nextQ,nextStatus){
+  async function applyFilters(nextQ,nextStatus,updateUrl=true){
     const trimmed=nextQ.trim();
     if([...trimmed].length>120){setError('Search using 120 characters or fewer.');return;}
     setLoading(true);setError('');
@@ -95,10 +95,18 @@ function LibraryView({initial}){
       const next=await response.json();
       setItems(next.items);setPage(next.page);setNow(Date.parse(next.serverNow));
       setApplied({q:trimmed,status:nextStatus});
-      await router.replace('/dashboard'+(qs?'?'+qs:''),undefined,{shallow:true});
+      if(updateUrl)await router.push('/dashboard'+(qs?'?'+qs:''),undefined,{shallow:true});
     }catch{setError('Could not load projects for that filter. Your saved projects are unchanged.');}
     finally{setLoading(false);}
   }
+  useEffect(()=>{
+    if(!router.isReady)return;
+    const urlQ=typeof router.query.q==='string'?router.query.q.trim():'';
+    const urlStatus=typeof router.query.status==='string'&&filterOptions.some(([v])=>v===router.query.status)?router.query.status:'all';
+    if(urlQ===applied.q&&urlStatus===applied.status)return;
+    setQ(urlQ);setStatusFilter(urlStatus);
+    void applyFilters(urlQ,urlStatus,false);
+  },[router.isReady,router.query.q,router.query.status]);
   async function loadMore(){
     if(loading||!page.nextCursor)return;
     setLoading(true);setError('');
@@ -121,7 +129,7 @@ function LibraryView({initial}){
     {(hasFilter||q||statusFilter!=='all')&&<button type="button" disabled={loading} onClick={()=>{setQ('');setStatusFilter('all');applyFilters('','all');}}>Clear filters</button>}
   </form>;
 
-  if(items.length||hasFilter||error)return <>{deletionNotice}
+  if(items.length||hasFilter)return <>{deletionNotice}
     <div className="library-heading"><h1 id="library-title" tabIndex={-1}>My videos</h1><Link href="/storyboards">Saved storyboards</Link><Link href="/deletions">Deletion status</Link><Link className="action" href="/create?new=1">Create a video</Link></div>
     {filtersBar}
     {(activeIds||refreshError)&&<div className="polling-controls"><button type="button" onClick={()=>refreshActive()}>Refresh status</button>{refreshError&&<span role="status">Could not refresh progress automatically.</span>}</div>}
@@ -145,7 +153,7 @@ function LibraryView({initial}){
       {page.hasMore&&<button className="action" onClick={loadMore} disabled={loading}>{loading?'Loading…':'Load more'}</button>}
     </>:!error&&<section className="publication-result"><h2>No matching projects</h2><p>No saved drafts or videos match your current search or status filter.</p><button type="button" onClick={()=>{setQ('');setStatusFilter('all');applyFilters('','all');}}>Clear filters</button></section>}
   </>;
-  return <>{deletionNotice}<h1 id="library-title" tabIndex={-1}>My videos</h1><Link href="/storyboards">Saved storyboards</Link><Link href="/deletions">Deletion status</Link><div className="library-grid"><section className="empty">
+  return <>{deletionNotice}{error&&<p role="alert">{error}</p>}<h1 id="library-title" tabIndex={-1}>My videos</h1><Link href="/storyboards">Saved storyboards</Link><Link href="/deletions">Deletion status</Link><div className="library-grid"><section className="empty">
     <img src="/empty-project.svg" width="48" height="48" alt=""/>
     <h2>Your first explanation starts with an idea.</h2><p>Start with a topic. Your finished videos will appear here.</p>
     <Link className="action" href="/create?new=1">Create your first explainer</Link></section><aside className="studio-note"><h2>Canvas preview</h2><div className="empty-frames" aria-hidden="true"><i/><i/></div><h2>Video availability</h2><p>Your videos are available for two hours after they are ready. Download a copy to keep it.</p><Link href="/preview">View the workspace example →</Link></aside></div></>;

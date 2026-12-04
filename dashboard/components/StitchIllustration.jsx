@@ -62,7 +62,7 @@ export default function StitchIllustration({onExpand}){return (<div className="r
 
 <div className="relative w-full h-24 mt-2">
 
-<svg className="w-full h-full overflow-visible" preserveaspectratio="none" viewBox="0 0 320 90">
+<svg className="w-full h-full overflow-visible" preserveAspectRatio="none" viewBox="0 0 320 90">
 
 <path d="M 0 70 Q 70 20 140 50 T 260 45 L 320 60 L 320 90 L 0 90 Z" fill="#E8ECE9" stroke="#BEC9C4" strokeWidth="1.5"></path>
 
@@ -91,9 +91,9 @@ export default function StitchIllustration({onExpand}){return (<div className="r
 <div className="w-full flex items-center justify-between py-0.5"><span className="text-[10px] font-mono text-brand-muted uppercase tracking-wider">Preview illustration</span><span className="text-[10px] font-mono text-brand-muted">Static draft</span></div>
 
 <div className="flex items-center justify-between">
-<div className="flex items-center gap-2"><button aria-label="Expand illustrated preview" className="px-2 py-1 rounded-lg bg-surface-container-low border border-brand-stroke text-brand-ink text-[10px] font-mono font-medium flex items-center gap-1" onClick={onExpand}><UiIcon name="visibility" size={14} className="text-primary"/><span className="">Sample preview</span></button><span className="inline-flex items-center gap-1 text-[10px] text-brand-muted font-mono"><UiIcon name="volume_off" size={14}/><span className="hidden sm:inline">No audio in preview</span></span></div>
+<div className="flex items-center gap-2"><button type="button" aria-label="Expand illustrated preview" className="px-2 py-1 rounded-lg bg-surface-container-low border border-brand-stroke text-brand-ink text-[10px] font-mono font-medium flex items-center gap-1" onClick={onExpand}><UiIcon name="visibility" size={14} className="text-primary"/><span className="">Sample preview</span></button><span className="inline-flex items-center gap-1 text-[10px] text-brand-muted font-mono"><UiIcon name="volume_off" size={14}/><span className="hidden sm:inline">No audio in preview</span></span></div>
 <div className="flex items-center gap-1">
-<button aria-label="Expand illustrated preview" className="w-7 h-7 rounded flex items-center justify-center text-brand-muted hover:text-brand-ink" onClick={onExpand}>
+<button type="button" aria-label="Open full-size illustrated preview" className="w-7 h-7 rounded flex items-center justify-center text-brand-muted hover:text-brand-ink" onClick={onExpand}>
 <UiIcon name="fullscreen" size={18}/>
 </button>
 </div>

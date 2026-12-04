@@ -21,8 +21,9 @@ async function markProject(store,ownerId,project,session,now){
  await store.artifacts.updateMany({...filter,state:{$ne:'deleted'}},{$set:{expiresAt:now}},opts);
  // Fence both preparation and dispatch. A dispatched request may already exist
  // on Instagram; never label an uncertain remote outcome as safely cancelled.
- await store.publishJobs.updateMany({...filter,state:{$in:['publishing','outcome_unknown','needs_attention']}},{$set:{state:'needs_attention',safeError:'Project deleted. Check Instagram for any already dispatched post.',leaseUntil:new Date(0)},$inc:{fence:1}},opts);
- await store.publishJobs.updateMany({...filter,state:{$in:['queued','scheduled','preparing','processing','needs_reconnection']}},{$set:{state:'cancelled',duplicateBlocked:false,leaseUntil:new Date(0)},$inc:{fence:1}},opts);
+ await store.publishJobs.updateMany({...filter,state:{$in:['publishing','outcome_unknown','needs_attention']}},{$set:{state:'needs_attention',projectDeleted:true,safeError:'Project deleted. Check Instagram for any already dispatched post.',leaseUntil:new Date(0)},$inc:{fence:1}},opts);
+ await store.publishJobs.updateMany({...filter,state:{$in:['queued','scheduled','preparing','processing','needs_reconnection']}},{$set:{state:'cancelled',projectDeleted:true,duplicateBlocked:false,leaseUntil:new Date(0)},$inc:{fence:1}},opts);
+ await store.publishJobs.updateMany({...filter,projectDeleted:{$ne:true}},{$set:{projectDeleted:true}},opts);
  for await(const post of store.publishJobs.find(filter,opts)){
   await store.mediaGrants.deleteMany({publishJobId:post._id},opts);
   await store.publishPayloads.deleteOne({_id:post._id},opts);
@@ -33,10 +34,11 @@ export async function requestProjectDeletion(store,ownerId,projectId,key,body){
  return store.client.withSession(session=>session.withTransaction(async()=>{
   await touchOwner(store,ownerId,session);
   const opts={session},prior=await store.lifecycleJobs.findOne({ownerId,scope:'project',projectId},opts);
-  if(prior)return {status:202,data:deletionView(prior)};
+  if(prior&&prior.key===key)return {status:202,data:deletionView(prior)};
   const project=await store.projects.findOne({_id:projectId,ownerId},opts);
   if(!project||project.status==='deleted')return {status:404,error:'PROJECT_NOT_FOUND'};
   if(project.revision!==body.expectedRevision)return {status:409,error:'PROJECT_CHANGED'};
+  if(prior)return {status:202,data:deletionView(prior)};
   const now=new Date();await markProject(store,ownerId,project,session,now);
   const row={_id:randomUUID(),ownerId,scope:'project',projectId,key,state:'pending',createdAt:now};
   await store.lifecycleJobs.insertOne(row,opts);return {status:202,data:deletionView(row)};

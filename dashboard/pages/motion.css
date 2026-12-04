@@ -105,33 +105,6 @@ html[data-motion="reduce"] :is(.sb-scene-reveal, .sb-candidate-reveal) { animati
 }
 html[data-motion="reduce"] .ready-check-enter { animation: none; }
 
-/* One 1.6s homepage sequence. The default artwork is the finished state. */
-.idea-sequence { margin: 28px 0 0; max-width: 36rem; color: var(--forest); }
-.idea-sequence figcaption { display: grid; gap: 4px; }
-.idea-sequence figcaption strong { font-size: 15px; }
-.idea-sequence figcaption span,.idea-sequence-controls span { font-size: 12px; color: var(--muted); }
-.idea-sequence svg { display: block; width: 100%; height: auto; aspect-ratio: 480 / 190; margin: 8px 0; overflow: visible; }
-.idea-sequence-controls { display: flex; gap: 8px; align-items: center; min-height: 44px; flex-wrap: wrap; }
-.idea-sequence-controls span { margin-right: auto; }
-#daylight .idea-sequence-controls button { min-height: 44px; padding: 6px 12px; border: 1px solid var(--stroke); border-radius: 8px; background: white; color: var(--forest); }
-#daylight .idea-sequence-controls button:disabled { opacity: .6; cursor: default; }
-@media (prefers-reduced-motion: no-preference) {
- html:not([data-motion="reduce"]) .idea-sequence svg[data-playing="true"] .idea-frame {
-   animation: idea-frame-in 360ms var(--motion-ease-standard) backwards;
- }
- html:not([data-motion="reduce"]) .idea-sequence svg[data-playing="true"] .idea-frame-0 { animation-duration: 240ms; }
- html:not([data-motion="reduce"]) .idea-sequence svg[data-playing="true"] .idea-frame-1 { animation-delay: 200ms; }
- html:not([data-motion="reduce"]) .idea-sequence svg[data-playing="true"] .idea-frame-2 { animation-delay: 240ms; }
- html:not([data-motion="reduce"]) .idea-sequence svg[data-playing="true"] :is(.idea-icon,.idea-connectors,.idea-insight) {
-   animation: idea-content-in 360ms var(--motion-ease-standard) backwards;
- }
- html:not([data-motion="reduce"]) .idea-sequence svg[data-playing="true"] .idea-icon { animation-delay: 560ms; }
- html:not([data-motion="reduce"]) .idea-sequence svg[data-playing="true"] .idea-connectors { animation-delay: 920ms; }
- html:not([data-motion="reduce"]) .idea-sequence svg[data-playing="true"] .idea-insight { animation-delay: 1280ms; animation-duration: 320ms; }
-}
-@keyframes idea-frame-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes idea-content-in { from { opacity: 0; } to { opacity: 1; } }
-
 /* Scroll journey: readable at every position; only the connector is drawn. */
 #daylight .stitch-home .understanding-thread { --thread-progress: 1; padding: 48px 0 72px; border-top: 1px solid var(--stroke); }
 .thread-heading { max-width: 620px; margin-bottom: 36px; }

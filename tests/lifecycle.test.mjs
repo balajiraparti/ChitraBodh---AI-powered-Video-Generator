@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {requestProjectDeletion,requestAccountDeletion,cleanupLifecycle,recentSession} from '../dashboard/server/lifecycle.mjs';
 import {touchOwner} from '../dashboard/server/lifecycle-guard.mjs';
+import {publicationPage} from '../dashboard/server/publication-list.mjs';
+import {publicationView} from '../dashboard/server/publications.mjs';
+import {readPublication,checkPublication} from '../dashboard/server/publication-management.mjs';
 
 function fixture(){
  const collections=new Map();
@@ -11,7 +14,7 @@ function fixture(){
  const match=(r,q)=>Object.entries(q).every(([k,v])=>{
   if(k==='$or')return v.some(item=>match(r,item));
   const value=path(r,k);
-  if(v&&typeof v==='object'&&!(v instanceof Date)&&!v.toHexString)return Object.entries(v).every(([op,x])=>({$in:()=>x.includes(value),$nin:()=>!x.includes(value),$ne:()=>!equal(value,x),$exists:()=>(value!==undefined)===x}[op]?.()??false));
+  if(v&&typeof v==='object'&&!(v instanceof Date)&&!v.toHexString)return Object.entries(v).every(([op,x])=>({$in:()=>x.includes(value),$nin:()=>!x.includes(value),$ne:()=>!equal(value,x),$lte:()=>value!==undefined&&+new Date(value)<=+new Date(x),$exists:()=>(value!==undefined)===x}[op]?.()??false));
   return equal(value,v);
  });
  const collection=name=>{
@@ -75,4 +78,36 @@ test('account deletion requires a fresh sign-in, revokes sessions and prevents l
  await cleanupLifecycle(s,()=>({remove:async()=>{}}));
  assert.equal(s.accountGuards.rows[0].state,'deleted');assert.equal(s.db.collection('user').rows.length,0);assert.equal(s.db.collection('account').rows.length,0);assert.equal(s.lifecycleJobs.rows[0].state,'completed');
  assert.equal(recentSession('not-a-date'),false);assert.equal(recentSession(new Date(Date.now()+60000)),false);
+});
+test('deleted project publications are marked projectDeleted, hidden from /scheduled, and return 404 on read/check',async()=>{
+ const s=fixture(),now=new Date(),exp=new Date(+now+3600000);
+ s.projects.rows.push({_id:'q',ownerId:'alice',revision:1,status:'ready',topic:'Live project'});
+ s.publishJobs.rows.push(
+  {_id:'del-sched',ownerId:'alice',projectId:'p',state:'scheduled',mode:'schedule',fence:1,createdAt:now,mediaExpiresAt:exp,usernameSnapshot:'creator',permalink:'https://instagram.com/p/1'},
+  {_id:'del-uncertain',ownerId:'alice',projectId:'p',state:'publishing',mode:'schedule',fence:1,createdAt:now,mediaExpiresAt:exp,usernameSnapshot:'creator'},
+  {_id:'del-pub',ownerId:'alice',projectId:'p',state:'published',mode:'schedule',mediaId:'m1',fence:1,createdAt:now,mediaExpiresAt:exp,usernameSnapshot:'creator'},
+  {_id:'live-sched',ownerId:'alice',projectId:'q',state:'scheduled',mode:'schedule',fence:1,createdAt:now,mediaExpiresAt:exp,usernameSnapshot:'creator'}
+ );
+ const del=await requestProjectDeletion(s,'alice','p',randomUUID(),request);
+ assert.equal(del.status,202);
+ for(const id of ['del-sched','del-uncertain','del-pub']){
+  const row=s.publishJobs.rows.find(r=>r._id===id);
+  assert.equal(row.projectDeleted,true);
+ }
+ assert.equal(s.publishJobs.rows.find(r=>r._id==='del-uncertain').state,'needs_attention');
+ const page=await publicationPage(s,'alice',{filter:'scheduled'},'test-secret');
+ assert.deepEqual(page.items.map(i=>i.id),['live-sched']);
+ assert.equal(page.items[0].username,'creator');
+ assert.equal((await readPublication(s,'alice','del-sched')).status,404);
+ assert.equal((await checkPublication(s,'alice','del-uncertain')).status,404);
+ assert.equal(s.publishJobs.rows.find(r=>r._id==='del-uncertain').state,'needs_attention');
+ assert.equal((await requestProjectDeletion(s,'alice','p',randomUUID(),{expectedRevision:99,confirmed:true})).error,'PROJECT_CHANGED');
+ await cleanupLifecycle(s,()=>({remove:async()=>{}}));
+ for(const id of ['del-sched','del-uncertain','del-pub']){
+  const row=s.publishJobs.rows.find(r=>r._id===id);
+  assert.equal(row.usernameSnapshot,undefined);
+  assert.equal(row.permalink,undefined);
+  assert.equal(publicationView(row).username,null);
+ }
+ assert.equal(s.publishJobs.rows.find(r=>r._id==='live-sched').usernameSnapshot,'creator');
 });

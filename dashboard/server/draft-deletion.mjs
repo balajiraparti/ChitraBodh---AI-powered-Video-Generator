@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {touchOwner} from './lifecycle-guard.mjs';
 
 const input=z.object({expectedRevision:z.number().int().positive(),confirmed:z.literal(true)}).strict();
 export async function deleteUnusedDraft(store,ownerId,id,key,body){
@@ -6,6 +7,7 @@ export async function deleteUnusedDraft(store,ownerId,id,key,body){
  if(!parsed.success||!z.uuid().safeParse(key).success||typeof id!=='string'||!id||id.length>128)return {status:400,error:'INVALID_REQUEST'};
  const {expectedRevision}=parsed.data;
  return store.client.withSession(session=>session.withTransaction(async()=>{
+  await touchOwner(store,ownerId,session);
   const opts={session},match={_id:id,ownerId};
   const project=await store.projects.findOne(match,opts);
   if(!project)return {status:404,error:'DRAFT_NOT_FOUND'};

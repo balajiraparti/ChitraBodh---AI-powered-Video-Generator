@@ -145,10 +145,16 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SessionView"
+                  "$ref": "#/components/schemas/Session"
                 },
                 "example": {
                   "authenticated": true,
+                  "user": {
+                    "id": "usr_01J",
+                    "email": "creator@example.com",
+                    "revision": 1
+                  },
+                  "expiresAt": "2026-11-01T10:00:00Z",
                   "serverNow": "2026-10-31T10:00:00Z"
                 }
               }
@@ -239,7 +245,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SessionView"
+                  "$ref": "#/components/schemas/Session"
                 }
               }
             }
@@ -701,6 +707,35 @@
           },
           {
             "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "description": "Case-insensitive topic substring filter"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "draft",
+                "active",
+                "ready",
+                "expired",
+                "failed",
+                "cancelled"
+              ],
+              "default": "all"
+            },
+            "description": "Project workflow status filter"
           },
           {
             "name": "filter",
@@ -5160,7 +5195,7 @@
     "/api/projects/{id}": {
       "delete": {
         "summary": "Delete an unused saved draft (implemented F18-A)",
-        "description": "Current dashboard route. Authenticated exact-Origin mutation. Rejects projects with any storyboard or video history; broader versioned deletion remains planned.",
+        "description": "Current dashboard route. Authenticated exact-Origin mutation. Rejects projects with any storyboard or video history; broader project deletion is exposed at /api/v1/projects/{projectId}/deletion.",
         "operationId": "deleteUnusedDraft",
         "parameters": [
           {
@@ -7212,6 +7247,32 @@
           },
           "page": {
             "$ref": "#/components/schemas/PageInfo"
+          },
+          "filter": {
+            "type": "object",
+            "properties": {
+              "q": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "all",
+                  "draft",
+                  "active",
+                  "ready",
+                  "expired",
+                  "failed",
+                  "cancelled"
+                ]
+              }
+            },
+            "required": [
+              "q",
+              "status"
+            ],
+            "additionalProperties": false
           },
           "serverNow": {
             "type": "string",

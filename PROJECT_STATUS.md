@@ -2,6 +2,16 @@
 
 Updated 5 December 2026. Use this file to choose the next feature and record what ships. The first dashboard milestone ends when a newly registered creator can sign in, enter a topic, and download their narrated vertical video without using a terminal.
 
+## 5 December review fixes and contract alignment
+
+- Hardened lifecycle deletion boundaries: marked deleted-project `publishJobs` with `projectDeleted: true`, excluded them from `publicationPage` (`/scheduled`), returned `404` on `GET /api/v1/publications/{id}` and `POST /api/v1/publications/{id}/check` via shared helpers in [publication-management.mjs](dashboard/server/publication-management.mjs), and guarded null usernames in [scheduled.jsx](dashboard/pages/scheduled.jsx).
+- Added `touchOwner` serialization to unused-draft deletion in [draft-deletion.mjs](dashboard/server/draft-deletion.mjs), missing-collection safety to `ownerDeleted` in [lifecycle-guard.mjs](dashboard/server/lifecycle-guard.mjs), and `Idempotency-Key` plus revision validation on repeat calls in [lifecycle.mjs](dashboard/server/lifecycle.mjs).
+- Fixed SSR/client hydration mismatch in deferred [StoryboardPreview.jsx](dashboard/components/StoryboardPreview.jsx), pre-filtered `match.status` before `$lookup` in [library.mjs](dashboard/server/library.mjs), and preserved empty-library onboarding on errors while syncing intra-page URL filters via `router.push` in [dashboard.js](dashboard/pages/dashboard.js).
+- Fixed `preserveAspectRatio`, button types, and distinct `aria-label` in [StitchIllustration.jsx](dashboard/components/StitchIllustration.jsx); removed unused `IdeaSequence.jsx` and `.idea-sequence*` CSS; removed retired `MONIKA_VOICE_ENABLED` from deployment config/docs; and aligned [API design](docs/ChitraBodh-API-Design.md) and [OpenAPI](docs/api/chitrabodh.openapi.json) (`Session` `$ref`s and example, `q`/`status` filters on `GET /api/v1/projects`, and F18 deletion routes).
+- Checks: `npm run typecheck`, `npm test` (133 passed, 13 opt-in Atlas checks skipped, including new lifecycle, draft-deletion, hydration-parity, and library regression tests), `npm run dashboard:build`, and OpenAPI `$ref`/schema/example checks (54 schemas, 33 examples) passed. Note: `scripts/validate-api-contract.py` still fails at line 79-80 because implemented dashboard routes verify `Origin` + `Content-Type: application/json` instead of `X-CSRF-Token` (and `/api/v1/auth/sign-in`, `publications/*/edit|cancel|resume`, and `storyboards/*` omit `Origin` params in OpenAPI).
+- Remaining: reconcile `validate-api-contract.py` / OpenAPI header rules for `Origin`-verified endpoints, plus manual browser/accessibility, live Filebase cleanup, and production deployment verification.
+- Next: review `dev` checkpoint and proceed with live/release QA.
+
 ## 5 December usability plan implementation
 
 - Removed the 975 KB `material-symbols.woff2` icon font and replaced all 17 icon usages with inline SVGs via [UiIcon](dashboard/components/UiIcon.jsx).

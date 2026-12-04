@@ -9,13 +9,15 @@ export default function StoryboardPreview({plan,sceneIndex=0,captions=false,stil
  const timeline=useMemo(()=>sharedTimeline??storyboardEstimate(plan),[sharedTimeline,plan]);
  const segment=timeline.scenes[Math.min(sceneIndex,timeline.scenes.length-1)];
  const [position,setPosition]=useState(.4),[playing,setPlaying]=useState(false),[width,setWidth]=useState(240);
- const [visible,setVisible]=useState(()=>!defer||typeof IntersectionObserver==='undefined');
+ const [visible,setVisible]=useState(!defer);
  const ref=useRef(null),duration=segment.end-segment.start;
  useEffect(()=>{setPosition(.4);setPlaying(false)},[planIdentity,sceneIndex]);
  useEffect(()=>{const pause=()=>{if(document.hidden)setPlaying(false)};document.addEventListener('visibilitychange',pause);return()=>document.removeEventListener('visibilitychange',pause)},[]);
  useEffect(()=>{const observer=new ResizeObserver(entries=>setWidth(entries[0].contentRect.width));observer.observe(ref.current);return()=>observer.disconnect()},[]);
  useEffect(()=>{
-  if(visible||!ref.current||typeof IntersectionObserver==='undefined')return;
+  if(visible)return;
+  if(typeof IntersectionObserver==='undefined'){setVisible(true);return;}
+  if(!ref.current)return;
   const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){setVisible(true);observer.disconnect();}},{rootMargin:'250px'});
   observer.observe(ref.current);
   return()=>observer.disconnect();

@@ -7,6 +7,7 @@ export async function touchOwner(store,ownerId,session){
  await store.accountGuards.updateOne({_id:ownerId},{$inc:{epoch:1},$setOnInsert:{state:'active'}},{upsert:true,session});
 }
 export async function ownerDeleted(store,ownerId){
+ if(!store.accountGuards)return false;
  return !!await store.accountGuards.findOne({_id:ownerId,state:{$in:['deleting','deleted']}});
 }
 export const liveProject={status:{$nin:['deleting','deleted']}};
