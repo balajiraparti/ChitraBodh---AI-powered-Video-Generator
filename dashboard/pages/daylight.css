@@ -93,3 +93,8 @@ section,.project-list li,.studio-note{border-color:var(--stroke)}
  .example-topic-controls select{flex-basis:calc(100% - 40px)}
  .example-topic-controls>a{width:100%;min-height:44px;justify-content:center}
 }
+.draft-deletion{margin-top:24px;padding-top:16px;border-top:1px solid var(--stroke)}
+.draft-deletion>small{display:block;margin-top:8px;color:var(--muted)}
+.draft-deletion button{min-height:44px}
+.draft-deletion dialog{width:min(92vw,480px);max-height:85vh;overflow:auto;border:1px solid var(--stroke);border-radius:16px;padding:24px;background:var(--paper);color:var(--ink)}
+.draft-deletion dialog::backdrop{background:#18251d66}

@@ -48,6 +48,8 @@ export async function storyboardCommand(store,ownerId,id,action,key,body){
   const project=await store.projects.findOne({_id:id,ownerId},opts);
   if(!project)return fail(404,'PROJECT_NOT_FOUND');
   const head=await store.storyboardHeads.findOne({_id:id,ownerId},opts),now=new Date();
+  // Share a write with draft deletion so concurrent admission cannot write-skew.
+  if(action==='start'&&project.status==='draft')await store.projects.updateOne({_id:id,ownerId,status:'draft'},{$inc:{lifecycleFence:1}},opts);
   if(head&&project.status==='draft'&&head.projectRevision!==project.revision&&matchesDraft(head,project)){
    await store.storyboardHeads.updateOne({_id:id,ownerId,revision:head.revision},{$set:{projectRevision:project.revision}},opts);
    head.projectRevision=project.revision;

@@ -5156,6 +5156,112 @@
           }
         }
       }
+    },
+    "/api/projects/{id}": {
+      "delete": {
+        "summary": "Delete an unused saved draft (implemented F18-A)",
+        "description": "Current dashboard route. Authenticated exact-Origin mutation. Rejects projects with any storyboard or video history; broader versioned deletion remains planned.",
+        "operationId": "deleteUnusedDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "expectedRevision",
+                  "confirmed"
+                ],
+                "properties": {
+                  "expectedRevision": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "confirmed": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Deleted; same key and original revision replay success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "deleted"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "deleted": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "INVALID_REQUEST"
+          },
+          "401": {
+            "description": "Signed out"
+          },
+          "403": {
+            "description": "Origin mismatch"
+          },
+          "404": {
+            "description": "DRAFT_NOT_FOUND; includes foreign and previously deleted with different key"
+          },
+          "409": {
+            "description": "DRAFT_CHANGED or DRAFT_HAS_HISTORY"
+          },
+          "415": {
+            "description": "Requires application/json"
+          },
+          "503": {
+            "description": "Database unavailable; retry with same key"
+          }
+        }
+      }
     }
   },
   "components": {

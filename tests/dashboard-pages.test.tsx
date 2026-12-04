@@ -17,6 +17,9 @@ test('create page renders the saved draft and progress page renders real stages'
   assert.match(html,/href="\/jobs\/other-job"/);
   assert.match(html,/<button type="button" class="action">Preview storyboard/);
   assert.match(html,/<button class="action">Save draft/);
+  assert.match(html,/Delete saved draft/);
+  assert.match(html,/<dialog[^>]+aria-labelledby="delete-draft-title"[^>]+aria-describedby="delete-draft-description"/);
+  assert.match(html,/Keep draft/);
   const progress=renderToStaticMarkup(<Job initial={{state:'running',stage:'narration',statusUrl:'/api/v1/jobs/test'}}/>);
   assert.match(progress,/Creating narration/);
   assert.match(progress,/Cancel creation/);

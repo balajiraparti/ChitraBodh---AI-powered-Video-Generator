@@ -4,6 +4,7 @@ import Link from 'next/link';
 import NarratorCards from '../components/NarratorCards';
 import StitchComposition from '../components/StitchComposition';
 import IdeaAssistant from '../components/IdeaAssistant';
+import DeleteDraft from '../components/DeleteDraft';
 import {currentOwner,services} from '../server/auth.mjs';
 import {createPage} from '../server/create-page.mjs';
 
@@ -106,5 +107,5 @@ function Editor({initial,seed,voices,activeJobId}) {
     <p><Link href="/storyboards">Browse saved storyboards</Link></p>
     {busyBoard&&<Link className="action" href={'/storyboards/'+busyBoard}>Open current storyboard</Link>}
     {draft && <Link href={'/create?draft='+draft.id}>Open saved draft</Link>}
-  </form></section><div className="composer-side"><div hidden={!ideasOpen}><IdeaAssistant open={ideasOpen} setOpen={setIdeasOpen} draftId={draft?.id} topic={topic} disabled={busy} onChoose={idea=>{setTopic(idea);setMessage("Idea selected. You can edit it before creating a video.");}}/></div>{!ideasOpen && <StitchComposition/>}</div></div></>;
+  </form>{draft&&<DeleteDraft draft={draft} disabled={busy||!!dirty} onBusy={value=>setPending(value?'delete':null)} onDeleted={()=>router.replace('/dashboard')}/>}</section><div className="composer-side"><div hidden={!ideasOpen}><IdeaAssistant open={ideasOpen} setOpen={setIdeasOpen} draftId={draft?.id} topic={topic} disabled={busy} onChoose={idea=>{setTopic(idea);setMessage("Idea selected. You can edit it before creating a video.");}}/></div>{!ideasOpen && <StitchComposition/>}</div></div></>;
 }
