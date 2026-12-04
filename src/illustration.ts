@@ -39,7 +39,7 @@ export function validateIllustration(scene:Illustration){
   if(action.action==='move'){
    if(isConnectorKind(object.kind))throw new Error('Connectors follow their objects and cannot move.');
    if(action.toX===undefined||action.toY===undefined)throw new Error('Move needs toX and toY.');
-   if(action.toX===object.x&&action.toY===object.y)throw new Error('Move must change position.');
+   if(action.toX===object.x&&action.toY===object.y)throw new Error(`Move for ${object.id} must change position from (${object.x}, ${object.y}).`);
    if(action.toX-object.width/2<0||action.toX+object.width/2>900||action.toY-object.height/2<0||action.toY+object.height/2>740)throw new Error('Move leaves the illustration canvas.');
   }
  }

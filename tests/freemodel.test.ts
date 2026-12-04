@@ -36,3 +36,33 @@ test('disabled fallback, auth failures, cancellation, bad output and quota fail 
  for(const mode of ['402','truncated','bad-fallback']){set(mode);await assert.rejects(()=>planVideo('water cycle',{...config,storyboardProvider:'freemodel'},new Budget()));assert.equal(seen.length,1);}
  set('503');await assert.rejects(()=>planVideo('water cycle',config,new Budget(),'',AbortSignal.abort()));assert.equal(seen.length,0);
 }));
+
+test('recoverable scene validation failures stay on Gemini first so narration expansion or Gemini repair can run',async()=>{
+ const shortPlan=structuredClone(demoPlan);
+ shortPlan.scenes[0].narration='Short.';
+ const seen:string[]=[];
+ const server=createServer(async(req,res)=>{
+  for await(const _ of req){}
+  seen.push(req.url!);
+  res.setHeader('Content-Type','application/json');
+  if(req.url!.includes('/backup:'))res.writeHead(503).end('{}');
+  else if(req.url==='/chat/completions')res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{content:JSON.stringify(demoPlan)}}]}));
+  else if(seen.filter(u=>u.includes('/primary:')).length===1)res.end(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify(shortPlan)}]}}]}));
+  else res.end(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify(demoPlan)}]}}]}));
+ });
+ await new Promise<void>(r=>server.listen(0,'127.0.0.1',r));
+ const base=`http://127.0.0.1:${(server.address() as {port:number}).port}`;
+ const cfg={geminiKey:'gemini-only',geminiModel:'primary',geminiFallbackModels:['backup'],geminiBase:base,freemodelKey:'free-only',freemodelBase:base,freemodelModel:'gpt-6-luna',elevenKey:'unused',voiceId:'unused',voiceModel:'unused'};
+ try{
+  const b=new Budget();
+  await assert.rejects(()=>planVideo('water cycle',cfg,b),/cue|phrase|invalid scene plan/);
+  assert.equal(b.usingFreeModel,false);
+  assert.equal(b.calls.freemodel,0);
+  const repaired=await planVideo('water cycle',cfg,b,'Repair cue');
+  assert.equal(repaired.title,demoPlan.title);
+  assert.equal(b.usingFreeModel,false);
+  assert.equal(b.calls.freemodel,0);
+  assert.ok(seen.some(u=>u.includes('/backup:')));
+  assert.equal(b.repairGeminiModel,undefined);
+ }finally{server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));}
+});

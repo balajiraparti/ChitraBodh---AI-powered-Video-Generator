@@ -2,6 +2,15 @@
 
 Updated 5 December 2026. Use this file to choose the next feature and record what ships. The first dashboard milestone ends when a newly registered creator can sign in, enter a topic, and download their narrated vertical video without using a terminal.
 
+## 5 December AI storyboard fallback, zero-move repair, and live render check
+
+- Investigated live `"The Pattern Detective..."` storyboard failures (`Could not prepare these scenes`) and tested Gemini (`gemini-3.5-flash-lite` + `gemini-3.8-flash`), FreeModel (`https://freemodel.in/v1`, `gpt-6.2-astra`), NVIDIA (`nvidia/nemotron-3.5-super-vl-120b-a12b`), ElevenLabs TTS, and Remotion MP4 rendering.
+- Fixed [providers.ts](src/providers.ts) so recoverable first-pass Gemini candidates (`candidate.scenes.length > 0`) stay on Gemini for `expandStoryboardNarration` and layout repair before tripping FreeModel fallback, counted Gemini fallback attempts per call rather than locking out retries after call 2, and cleared unavailable fallback model hints when `503` hits.
+- Added zero-distance/incomplete `move` normalization in [repairIllustrationDraft](src/providers.ts) (converting redundant moves to `pulse` when other motion exists or nudging safely inside canvas bounds), added object ID context to `Move for ... must change position` in [illustration.ts](src/illustration.ts), and stopped injecting `Previous candidate: null` on candidate-less retries in [storyboard-inference.mjs](scripts/storyboard-inference.mjs) and [pipeline.ts](src/pipeline.ts).
+- Added unit tests in [freemodel.test.ts](tests/freemodel.test.ts) and [illustration.test.ts](tests/illustration.test.ts); live `inferStoryboard` passed end-to-end on `"The Pattern Detective"` (`4 scenes`, `136 words`, Gemini + FreeModel repair) and `"How does binary search find a number in a sorted list?"` (`5 scenes`, `208 words`, Gemini -> FreeModel fallback during `503`), followed by a `0%`–`100%` Remotion + FFmpeg render (`50s` `video.mp4` verified via `validateMedia` and cleaned up). ElevenLabs TTS (`POST /v1/text-to-speech/{Will}/with-timestamps`) returned `200` on `primary` (TTS-scoped) and `backup_1`.
+- Checks: `git diff --check`, `npm run typecheck`, `npm test` (134 passed, 13 opt-in Atlas checks skipped, including new Gemini fallback and zero-move repair tests), and `npm run dashboard:build` passed.
+- Remaining: NVIDIA `nemotron-3.5-super-vl-120b-a12b` cleared zero-move errors but still occasionally fails action-density / post-movement layout checks on complex scenes without layout loosening, FreeModel `gpt-6.2-astra` experiences intermittent `503`/timeouts under load, and `primary` ElevenLabs lacks `voices_read` (`401` on `GET /v1/voices/{id}` in `check-providers.ts` while TTS synthesis succeeds). Next: retry `"The Pattern Detective"` in the UI and proceed with live end-to-end QA.
+
 ## 5 December F15 Instagram connection manual QA
 
 - Ran manual browser QA for **F15 (Instagram connection)** on `https://chitrabodh.vercel.app` with zero videos published or scheduled; see [F15 manual QA report](docs/F15-Manual-QA-2026-12-05.md).

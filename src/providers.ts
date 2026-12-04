@@ -31,6 +31,26 @@ export function repairIllustrationDraft(candidate:unknown){
     const target=objects.find(o=>o?.id===action?.targetId);
     if(target&&['flow','draw'].includes(action.action)&&target.kind!=='arrow'&&target.kind!=='line')action.action='ring';
    }
+   // Zero-distance or incomplete move actions fail before layout repair; turn redundant ones into a pulse or nudge the destination cleanly.
+   for(const action of actions){
+    if(!action||action.action!=='move')continue;
+    const target=objects.find(o=>o?.id===action.targetId&&o.kind!=='arrow'&&o.kind!=='line');
+    if(!target||typeof target.x!=='number'||typeof target.y!=='number'||typeof target.width!=='number'||typeof target.height!=='number')continue;
+    const hasCoords=typeof action.toX==='number'&&typeof action.toY==='number';
+    if(hasCoords&&(action.toX!==target.x||action.toY!==target.y))continue;
+    const hasOtherMotion=actions.some(a=>a!==action&&a&&['move','flow','draw'].includes(a.action))||objects.some(o=>o&&(o.kind==='arrow'||o.kind==='line')&&o.fromId&&o.toId);
+    if(hasOtherMotion){
+     action.action='pulse';delete action.toX;delete action.toY;
+    }else{
+     const left=Math.ceil(target.width/2+12),right=Math.floor(900-target.width/2-12);
+     const shiftX=target.x<=450?Math.min(right,Math.round(target.x+80)):Math.max(left,Math.round(target.x-80));
+     if(shiftX!==target.x){action.toX=shiftX;action.toY=target.y;}
+     else{
+      const top=Math.ceil(target.height/2+12),bottom=Math.floor(740-target.height/2-12);
+      action.toX=target.x;action.toY=target.y<=370?Math.min(bottom,Math.round(target.y+80)):Math.max(top,Math.round(target.y-80));
+     }
+    }
+   }
    const scenery=new Set(['hill','soil','arrow','line']);
    const solid=objects.filter(o=>o&&!scenery.has(o.kind));
    const hidden=()=>new Set(actions.filter(a=>a&&['reveal','pop','slide_up'].includes(a.action)).map(a=>a.targetId));
@@ -130,10 +150,11 @@ export async function planVideo(topic:string,config:ProviderConfig,budget:Budget
  }
  try{return await planGeminiOrNvidia(topic,config,budget,feedback,signal,useFallback);}
  catch(error){
-  const eligible=error instanceof ProviderError&&[404,429,500,502,503,504].includes(error.status)||error instanceof Error&&(error.name==='TimeoutError'||/invalid scene plan|no usable plan|incomplete interaction|invalid JSON/.test(error.message));
+  const failed=error as Error & {candidate?:unknown};
+  const hasScenes=Array.isArray((failed.candidate as {scenes?:unknown[]}|undefined)?.scenes)&&((failed.candidate as {scenes:unknown[]}).scenes.length>0);
+  const eligible=error instanceof ProviderError&&[404,429,500,502,503,504].includes(error.status)||error instanceof Error&&(error.name==='TimeoutError'||/no usable plan|incomplete interaction|invalid JSON/.test(error.message)||(/invalid scene plan/.test(error.message)&&(!hasScenes||budget.planningCalls>=3)));
   if(!useFallback||signal?.aborted||!eligible||budget.planningCalls>=4)throw error;
   budget.usingFreeModel=true;
-  const failed=error as Error & {candidate?:unknown};
   const repair=failed.candidate?' Repair the invalid candidate: '+failed.message+' Candidate: '+JSON.stringify(failed.candidate):'';
   return planVideoForModel(topic,{...config,storyboardProvider:'freemodel'},budget,feedback+repair,signal);
  }
@@ -141,12 +162,13 @@ export async function planVideo(topic:string,config:ProviderConfig,budget:Budget
 async function planGeminiOrNvidia(topic:string,config:ProviderConfig,budget:Budget,feedback:string,signal?:AbortSignal,reserveFallback=false):Promise<Plan>{
  if(config.storyboardProvider==='nvidia'){if(!config.nvidiaKey||!config.nvidiaModel)throw new Error('Set NVIDIA_API_KEY and NVIDIA_MODEL in .env.');return planVideoForModel(topic,config,budget,feedback,signal);}
  const models=[...new Set([budget.repairGeminiModel,config.geminiModel,...(config.geminiFallbackModels??[])].filter((m):m is string=>!!m))];
- let lastError:unknown;
+ let lastError:unknown,tried=0;
  for(const model of models){
-  if(reserveFallback&&budget.planningCalls>=2)break;
+  if(reserveFallback&&tried>=2)break;
   if(budget.unavailableGeminiModels.has(model))continue;
   if(signal?.aborted)throw signal.reason;
   budget.selectedGeminiModel=model;
+  tried++;
   try{return await planVideoForModel(topic,{...config,geminiModel:model},budget,feedback,signal);}
   catch(error){
    const eligible=error instanceof ProviderError&&error.provider==='Gemini'&&[404,429,500,502,503,504].includes(error.status)||error instanceof Error&&error.name==='TimeoutError';
@@ -154,6 +176,7 @@ async function planGeminiOrNvidia(topic:string,config:ProviderConfig,budget:Budg
     budget.repairGeminiModel=models.find(m=>m!==model&&!budget.unavailableGeminiModels.has(m))??model;
    }
    if(signal?.aborted||!eligible)throw error;
+   if(budget.repairGeminiModel===model)budget.repairGeminiModel=undefined;
    budget.unavailableGeminiModels.add(model);lastError=error;
    console.log('Gemini model unavailable: '+model+'; checking configured fallback.');
   }
