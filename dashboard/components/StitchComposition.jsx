@@ -1,4 +1,5 @@
 import React from 'react';
+import UiIcon from './UiIcon';
 export default function StitchComposition(){return (<aside className="lg:col-span-4 space-y-6">
 
 <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant p-6 space-y-4">
@@ -23,9 +24,9 @@ export default function StitchComposition(){return (<aside className="lg:col-spa
 
 <div className="relative z-10 my-auto p-3 bg-surface-container-lowest rounded-lg border border-outline-variant text-center space-y-2">
 <div className="flex justify-center items-center gap-2 text-primary">
-<span aria-hidden="true" className="material-symbols-outlined text-[26px]">wb_sunny</span>
-<span aria-hidden="true" className="material-symbols-outlined text-[18px]">trending_up</span>
-<span aria-hidden="true" className="material-symbols-outlined text-[24px]">cloud</span>
+<UiIcon name="wb_sunny" size={26}/>
+<UiIcon name="trending_up" size={18}/>
+<UiIcon name="cloud" size={24}/>
 </div>
 <div className="text-[11px] font-semibold text-on-surface">Evaporation &amp; Condensation</div>
 </div>
@@ -39,5 +40,5 @@ export default function StitchComposition(){return (<aside className="lg:col-spa
 <p className="text-label-sm text-secondary text-center leading-relaxed">Generates synchronized vector diagrams and Indian English narration automatically.</p>
 </div>
 
-<div className="bg-surface-container-low rounded-2xl border border-outline-variant p-5 flex items-start gap-3"><span aria-hidden="true" className="material-symbols-outlined text-primary text-[22px] mt-0.5">info</span><div><p className="text-label-md font-semibold text-on-surface">Format &amp; Duration</p><p className="text-body-md text-secondary text-sm mt-0.5">Videos are 9:16 vertical and typically 60–90 seconds.</p></div></div>
+<div className="bg-surface-container-low rounded-2xl border border-outline-variant p-5 flex items-start gap-3"><UiIcon name="info" size={22} className="text-primary mt-0.5"/><div><p className="text-label-md font-semibold text-on-surface">Format &amp; Duration</p><p className="text-body-md text-secondary text-sm mt-0.5">Videos are 9:16 vertical and typically 60–90 seconds.</p></div></div>
 </aside>);}

@@ -1,4 +1,5 @@
 import React from 'react';
+import UiIcon from './UiIcon';
 export default function StitchIllustration({onExpand}){return (<div className="relative flex-grow bg-[#FAFAF7] overflow-hidden flex flex-col">
 
 <div className="absolute inset-0 pointer-events-none opacity-40">
@@ -11,7 +12,7 @@ export default function StitchIllustration({onExpand}){return (<div className="r
 
 <div className="relative flex flex-col items-center">
 <div className="w-12 h-12 rounded-full bg-solar border-2 border-[#d9a32c] flex items-center justify-center shadow-sm">
-<span aria-hidden="true" className="material-symbols-outlined text-surface-container-lowest text-[24px]" data-icon="wb_sunny">wb_sunny</span>
+<UiIcon name="wb_sunny" size={24} className="text-surface-container-lowest"/>
 </div>
 
 <div className="text-[10px] font-mono text-tertiary mt-1 px-1.5 py-0.5 rounded bg-surface-container-high/80 border border-brand-stroke">
@@ -34,7 +35,7 @@ export default function StitchIllustration({onExpand}){return (<div className="r
 
 <div className="flex flex-col items-center justify-center border-l-2 border-dashed border-primary/50 pl-2">
 <div className="flex items-center gap-1 text-[11px] font-mono font-semibold text-primary">
-<span aria-hidden="true" className="material-symbols-outlined text-[16px] text-primary" data-icon="north">north</span>
+<UiIcon name="north" size={16} className="text-primary"/>
 <span className="">Evaporation</span>
 </div>
 <span className="text-[9px] text-brand-muted font-mono">H₂O(l) → H₂O(g)</span>
@@ -48,7 +49,7 @@ export default function StitchIllustration({onExpand}){return (<div className="r
 <div className="flex flex-col items-center justify-center border-r-2 border-dashed border-coral/60 pr-2">
 <div className="flex items-center gap-1 text-[11px] font-mono font-semibold text-coral">
 <span className="">Precipitation</span>
-<span aria-hidden="true" className="material-symbols-outlined text-[16px] text-coral" data-icon="south">south</span>
+<UiIcon name="south" size={16} className="text-coral"/>
 </div>
 <span className="text-[9px] text-brand-muted font-mono">Liquid droplets</span>
 <div className="flex gap-1 mt-1">
@@ -90,10 +91,10 @@ export default function StitchIllustration({onExpand}){return (<div className="r
 <div className="w-full flex items-center justify-between py-0.5"><span className="text-[10px] font-mono text-brand-muted uppercase tracking-wider">Preview illustration</span><span className="text-[10px] font-mono text-brand-muted">Static draft</span></div>
 
 <div className="flex items-center justify-between">
-<div className="flex items-center gap-2"><button aria-label="Expand illustrated preview" className="px-2 py-1 rounded-lg bg-surface-container-low border border-brand-stroke text-brand-ink text-[10px] font-mono font-medium flex items-center gap-1" onClick={onExpand}><span aria-hidden="true" className="material-symbols-outlined text-[14px] text-primary" data-icon="visibility">visibility</span><span className="">Sample preview</span></button><span className="inline-flex items-center gap-1 text-[10px] text-brand-muted font-mono"><span aria-hidden="true" className="material-symbols-outlined text-[14px]" data-icon="volume_off">volume_off</span><span className="hidden sm:inline">No audio in preview</span></span></div>
+<div className="flex items-center gap-2"><button aria-label="Expand illustrated preview" className="px-2 py-1 rounded-lg bg-surface-container-low border border-brand-stroke text-brand-ink text-[10px] font-mono font-medium flex items-center gap-1" onClick={onExpand}><UiIcon name="visibility" size={14} className="text-primary"/><span className="">Sample preview</span></button><span className="inline-flex items-center gap-1 text-[10px] text-brand-muted font-mono"><UiIcon name="volume_off" size={14}/><span className="hidden sm:inline">No audio in preview</span></span></div>
 <div className="flex items-center gap-1">
 <button aria-label="Expand illustrated preview" className="w-7 h-7 rounded flex items-center justify-center text-brand-muted hover:text-brand-ink" onClick={onExpand}>
-<span aria-hidden="true" className="material-symbols-outlined text-[18px]" data-icon="fullscreen">fullscreen</span>
+<UiIcon name="fullscreen" size={18}/>
 </button>
 </div>
 </div>

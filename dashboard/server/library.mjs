@@ -2,14 +2,16 @@ import {createHmac,timingSafeEqual} from 'node:crypto';
 import {canReadMedia} from './media.mjs';
 
 export class LibraryQueryError extends Error {}
+export const LIBRARY_STATUS_FILTERS=['all','draft','active','ready','expired','failed','cancelled'];
+
 function sign(value,secret){
   return createHmac('sha256',secret).update(value).digest('base64url');
 }
-function cursorFor(row,ownerId,until,expires,secret){
-  const value=Buffer.from(JSON.stringify([1,'projects/all',ownerId,until,expires,+row.createdAt,row._id])).toString('base64url');
+function cursorFor(row,ownerId,until,expires,q,status,secret){
+  const value=Buffer.from(JSON.stringify([1,'projects/all',ownerId,until,expires,+row.createdAt,row._id,q,status])).toString('base64url');
   return value+'.'+sign(value,secret);
 }
-function readCursor(cursor,ownerId,now,secret){
+function readCursor(cursor,ownerId,now,q,status,secret){
   if(typeof cursor!=='string'||cursor.length>2048)throw new LibraryQueryError('INVALID_CURSOR');
   const [value,signature,...extra]=cursor.split('.');
   const expected=sign(value,secret);
@@ -18,22 +20,31 @@ function readCursor(cursor,ownerId,now,secret){
   let decoded;
   try{decoded=JSON.parse(Buffer.from(value,'base64url').toString())}catch{throw new LibraryQueryError('INVALID_CURSOR')}
   if(!Array.isArray(decoded))throw new LibraryQueryError('INVALID_CURSOR');
-  const [version,list,owner,until,expires,time,id]=decoded;
-  if(version!==1||list!=='projects/all'||owner!==ownerId||!Number.isSafeInteger(time)||!Number.isSafeInteger(until)||!Number.isSafeInteger(expires)||typeof id!=='string')throw new LibraryQueryError('INVALID_CURSOR');
+  const [version,list,owner,until,expires,time,id,cursorQ='',cursorStatus='all']=decoded;
+  if(version!==1||list!=='projects/all'||owner!==ownerId||!Number.isSafeInteger(time)||!Number.isSafeInteger(until)||!Number.isSafeInteger(expires)||typeof id!=='string'||cursorQ!==q||cursorStatus!==status)throw new LibraryQueryError('INVALID_CURSOR');
   if(expires<=now)throw new LibraryQueryError('CURSOR_EXPIRED');
   return {until,expires,time,id};
+}
+export function normalizeLibraryFilter(query={}){
+  if(Array.isArray(query.q)||Array.isArray(query.status))throw new LibraryQueryError('INVALID_QUERY');
+  const q=typeof query.q==='string'?query.q.trim():'';
+  if([...q].length>120)throw new LibraryQueryError('INVALID_QUERY');
+  const status=query.status===undefined||query.status===''?'all':String(query.status);
+  if(!LIBRARY_STATUS_FILTERS.includes(status))throw new LibraryQueryError('INVALID_QUERY');
+  return {q,status};
 }
 export async function projectPage(store,ownerId,query={},now=new Date(),secret=process.env.BETTER_AUTH_SECRET){
   const limit=query.limit===undefined?20:Number(query.limit);
   if(!Number.isInteger(limit)||limit<1||limit>50||Array.isArray(query.limit)||(query.filter!==undefined&&query.filter!=='all')||query.sort!==undefined)
     throw new LibraryQueryError('INVALID_QUERY');
-  const cursor=query.cursor===undefined?null:readCursor(query.cursor,ownerId,+now,secret);
+  const {q,status}=normalizeLibraryFilter(query);
+  const cursor=query.cursor===undefined?null:readCursor(query.cursor,ownerId,+now,q,status,secret);
   const until=cursor?.until ?? +now;
   const expires=cursor?.expires ?? +now+15*60*1000;
   const match={ownerId,status:{$nin:['deleted','deleting']},createdAt:{$lte:new Date(until)}};
+  if(q)match.topic={$regex:q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),$options:'i'};
   if(cursor)match.$or=[{createdAt:{$lt:new Date(cursor.time)}},{createdAt:new Date(cursor.time),_id:{$lt:cursor.id}}];
-  const rows=await store.projects.aggregate([
-    {$match:match},{$sort:{createdAt:-1,_id:-1}},{$limit:limit+1},
+  const lookups=[
     {$lookup:{from:'jobs',localField:'_id',foreignField:'projectId',pipeline:[
       {$match:{ownerId}},
       {$addFields:{unsuccessfulRevision:{$cond:[{$and:[{$in:['$kind',['revision','caption']]},{$in:['$state',['failed','cancelled']]}]},1,0]}}},
@@ -42,9 +53,24 @@ export async function projectPage(store,ownerId,query={},now=new Date(),secret=p
     ],as:'jobs'}},
     {$lookup:{from:'artifacts',localField:'jobs.artifactId',foreignField:'_id',pipeline:[
       {$match:{ownerId}},{$project:{state:1,expiresAt:1,ownerId:1}}
-    ],as:'media'}},
-    {$project:{topic:1,revision:1,createdAt:1,jobs:1,media:1}}
-  ]).toArray();
+    ],as:'media'}}
+  ];
+  const pipeline=[{$match:match},{$sort:{createdAt:-1,_id:-1}}];
+  if(status==='all'){
+    pipeline.push({$limit:limit+1},...lookups);
+  }else{
+    pipeline.push(
+      ...lookups,
+      {$addFields:{_computedState:{$let:{vars:{job:{$arrayElemAt:['$jobs',0]},artifact:{$arrayElemAt:['$media',0]}},in:{$switch:{branches:[
+        {case:{$eq:[{$size:'$jobs'},0]},then:'draft'},
+        {case:{$eq:['$$job.state','succeeded']},then:{$cond:[{$and:[{$eq:['$$artifact.state','ready']},{$gt:['$$artifact.expiresAt',now]}]},'ready','expired']}}
+      ],default:'$$job.state'}}}}}},
+      {$match:{_computedState:status==='active'?{$in:['queued','running']}:status}},
+      {$limit:limit+1}
+    );
+  }
+  pipeline.push({$project:{topic:1,revision:1,createdAt:1,jobs:1,media:1}});
+  const rows=await store.projects.aggregate(pipeline).toArray();
   const hasMore=rows.length>limit;
   const visible=rows.slice(0,limit);
   const items=visible.map(row=>{
@@ -53,5 +79,5 @@ export async function projectPage(store,ownerId,query={},now=new Date(),secret=p
     return {id:row._id,revision:row.revision??1,topic:row.topic,createdAt:row.createdAt.toISOString(),state,mediaUrl:state==='ready'?'/api/v1/media/'+artifact._id:null,stage:job?.stage ?? null,cancelRequested:job?.cancelRequested ?? false,
       jobId:job?._id ?? null,expiresAt:artifact?.expiresAt?.toISOString() ?? null};
   });
-  return {items,page:{limit,hasMore,nextCursor:hasMore?cursorFor(visible.at(-1),ownerId,until,expires,secret):null},serverNow:now.toISOString()};
+  return {items,page:{limit,hasMore,nextCursor:hasMore?cursorFor(visible.at(-1),ownerId,until,expires,q,status,secret):null},serverNow:now.toISOString(),filter:{q,status}};
 }

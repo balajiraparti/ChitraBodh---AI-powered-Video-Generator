@@ -2,6 +2,14 @@
 
 Updated 5 December 2026. Use this file to choose the next feature and record what ships. The first dashboard milestone ends when a newly registered creator can sign in, enter a topic, and download their narrated vertical video without using a terminal.
 
+## 5 December usability plan implementation
+
+- Removed the 975 KB `material-symbols.woff2` icon font and replaced all 17 icon usages with inline SVGs via [UiIcon](dashboard/components/UiIcon.jsx).
+- Added server-side owner-scoped library search (`q`) and status filtering (`all`, `draft`, `active`, `ready`, `expired`, `failed`, `cancelled`) in [library.mjs](dashboard/server/library.mjs) and [dashboard.js](dashboard/pages/dashboard.js), with filter-bound HMAC cursors, URL query preservation across Back navigation, and distinct no-match messaging.
+- Added shared memoized timeline passing from [storyboards/[id].jsx](dashboard/pages/storyboards/%5Bid%5D.jsx) and deferred offscreen SVG mounting via `IntersectionObserver` in [StoryboardPreview.jsx](dashboard/components/StoryboardPreview.jsx) while preserving SSR and scene text alternatives.
+- Added contextual Instagram setup status on [scheduled.jsx](dashboard/pages/scheduled.jsx), explicit `All changes saved` / `Unsaved changes` / `Saving…` / `Save failed` badges on [create.jsx](dashboard/pages/create.jsx) and [storyboards/[id].jsx](dashboard/pages/storyboards/%5Bid%5D.jsx), inline disabled-action guidance, and manual refresh buttons on library, storyboard, publish and scheduled views.
+- Checks: `npm run typecheck`, `npm test` (131 passed, 13 opt-in Atlas checks skipped, including four new usability tests) and `npm run dashboard:build` passed. Remaining: live browser Web Vitals/mobile profiling, moderated creator task testing, and production deployment.
+
 ## 5 December accessibility tracks, transcripts, contrast and form fixes
 
 - Implemented [accessibility media helpers](src/accessibility-media.ts) and authenticated `GET/HEAD /api/v1/media-tracks/{id}` (`dashboard/pages/api/v1/media-tracks/[id].js`, `dashboard/server/media-tracks.mjs`) serving synchronized WebVTT caption tracks, visual scene description tracks and downloadable `.vtt`/`.txt` transcripts from retained `render.json` (with sibling `renderKey` lookup for caption variants and strict owner/deletion/2-hour expiry enforcement).

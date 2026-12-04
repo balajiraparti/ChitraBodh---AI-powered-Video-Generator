@@ -26,15 +26,17 @@ function Editor({initial,seed,voices,activeJobId}) {
   const [captions,setCaptions]=useState(initial?.captions ?? seed?.captions ?? true);
   const available=voices.some(voice=>voice.id===voiceCatalogId && voice.available);
   const [message,setMessage]=useState('');
+  const [saveFailed,setSaveFailed]=useState(false);
   const [busyBoard,setBusyBoard]=useState(null);
   const [pending,setPending]=useState(null);
   const busy=pending!==null;
   const request=useRef(null);
   const generation=useRef(null);
-  const dirty=draft && (topic.trim()!==draft.topic || captions!==draft.captions || voiceCatalogId!==draft.voiceCatalogId);
+  const dirty=draft ? (topic.trim()!==draft.topic || captions!==draft.captions || voiceCatalogId!==draft.voiceCatalogId) : !!topic.trim();
+  const editBadge=pending==='save'?{state:'saving',text:'Saving draft…'}:pending==='generation'?{state:'saving',text:'Saving & preparing storyboard…'}:saveFailed?{state:'error',text:'Save failed — your text is kept here'}:dirty?{state:'dirty',text:'Unsaved changes'}:draft?{state:'saved',text:'All changes saved'}:null;
   async function generate(){
     if(busy||!available||!topic.trim()||[...topic].length>2000)return;
-    setPending('generation');setMessage('');setBusyBoard(null);
+    setPending('generation');setMessage('');setSaveFailed(false);setBusyBoard(null);
     try{
       let saved=draft;
       let fork=false;
@@ -47,7 +49,7 @@ function Editor({initial,seed,voices,activeJobId}) {
         const fingerprint=JSON.stringify([topic,voiceCatalogId,captions]);
         if(request.current?.fingerprint!==fingerprint)request.current={fingerprint,key:crypto.randomUUID()};
         const r=await fetch('/api/projects'+(draft&&!fork?'/'+draft.id:''),{method:draft&&!fork?'PATCH':'POST',headers:{'Content-Type':'application/json','Idempotency-Key':request.current.key},body:JSON.stringify({topic,voiceCatalogId,captions,expectedRevision:draft?.revision})});
-        if(!r.ok){setMessage('Could not save this idea. Check your session or reopen the latest draft before planning.');return;}
+        if(!r.ok){setSaveFailed(true);setMessage('Could not save this idea. Check your session or reopen the latest draft before planning.');return;}
         saved=await r.json();setDraft(saved);setTopic(saved.topic);
       }
       const existing=await fetch('/api/v1/storyboards/'+saved.id);
@@ -71,6 +73,7 @@ function Editor({initial,seed,voices,activeJobId}) {
     if(busy||!available||!topic.trim()||length>2000)return;
     setPending('save');
     setMessage('');
+    setSaveFailed(false);
     try{
       const fingerprint=JSON.stringify([topic,voiceCatalogId,captions]);
       if(request.current?.fingerprint!==fingerprint)request.current={fingerprint,key:crypto.randomUUID()};
@@ -79,25 +82,26 @@ function Editor({initial,seed,voices,activeJobId}) {
         headers:{'Content-Type':'application/json','Idempotency-Key':request.current.key},
         body:JSON.stringify({topic,voiceCatalogId,captions,expectedRevision:draft?.revision})
       });
-      if(response.status===422){setMessage('This narrator is unavailable. Reload to see current choices.');return;}
-      if(response.status===409){setMessage('This draft changed. Copy your edits before reloading the saved version.');return;}
-      if(response.status===401){setMessage('Your session expired. Sign in in another tab, then save again.');return;}
+      if(response.status===422){setSaveFailed(true);setMessage('This narrator is unavailable. Reload to see current choices.');return;}
+      if(response.status===409){setSaveFailed(true);setMessage('This draft changed. Copy your edits before reloading the saved version.');return;}
+      if(response.status===401){setSaveFailed(true);setMessage('Your session expired. Sign in in another tab, then save again.');return;}
       if(!response.ok)throw Error();
       const data=await response.json();
       setDraft(data);setTopic(data.topic);setMessage('Draft saved.');
-    }catch{setMessage('Could not confirm the save. Your text is still here. Try again.');}
+    }catch{setSaveFailed(true);setMessage('Could not confirm the save. Your text is still here. Try again.');}
     finally{setPending(null);}
   }
   return <><Link className="back-link" href="/dashboard">← Back to My videos</Link><h1>Create a video</h1><p>Enter a topic to generate a vertical video with synchronized diagrams.</p><div className="composer-grid"><section><form onSubmit={save} className="draft-form">
     <div className="topic-tools"><label htmlFor="topic">What would you like to explain?</label><button id="idea-trigger" type="button" aria-expanded={ideasOpen} aria-controls="idea-panel" onClick={()=>setIdeasOpen(!ideasOpen)}>Help me find an idea</button></div>
-    <textarea id="topic" rows={6} value={topic} disabled={busy} onChange={e=>{setTopic(e.target.value);setMessage('')}} aria-describedby={message?'topic-count create-status':'topic-count'} aria-invalid={length>2000}/>
+    <textarea id="topic" rows={6} value={topic} disabled={busy} onChange={e=>{setTopic(e.target.value);setMessage('');setSaveFailed(false);}} aria-describedby={message?'topic-count create-status':'topic-count'} aria-invalid={length>2000}/>
     <small id="topic-count">{length} / 2,000 characters{length>2000?' · Shorten your idea before saving.':!topic.trim()?' · Enter a topic to enable Save draft and Preview storyboard.':''}</small>
     <h2 className="form-subtitle">Narration &amp; Output</h2>
-    <NarratorCards voices={voices} value={voiceCatalogId} disabled={busy} onChange={v=>{setVoice(v);setMessage('');}}/>
+    <NarratorCards voices={voices} value={voiceCatalogId} disabled={busy} onChange={v=>{setVoice(v);setMessage('');setSaveFailed(false);}}/>
     {!available && <p>Select an available narrator to save this draft.</p>}
-    <label><input type="checkbox" checked={captions} disabled={busy} onChange={event=>{setCaptions(event.target.checked);setMessage("");}}/> Include synchronized captions</label>
+    <label><input type="checkbox" checked={captions} disabled={busy} onChange={event=>{setCaptions(event.target.checked);setMessage("");setSaveFailed(false);}}/> Include synchronized captions</label>
 
-    {dirty && <small>Your changes will be saved before preparing the storyboard.</small>}
+    {editBadge && <p><span className="edit-status" data-state={editBadge.state}>{editBadge.text}</span></p>}
+    {dirty && draft && <small>Your changes will be saved before preparing the storyboard.</small>}
     {activeJobId && <p>You can edit this draft while your <Link href={"/jobs/"+activeJobId}>current video</Link> is generating. Reopen this draft after it finishes to create another video.</p>}
     <div className="composer-actions">
     <button type="button" className="action" disabled={busy || !available || !topic.trim() || length>2000} onClick={generate}>{pending==='generation'?'Preparing…':'Preview storyboard'}</button>
