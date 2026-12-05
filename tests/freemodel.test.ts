@@ -3,6 +3,30 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {planVideo,Budget,ProviderError} from '../src/providers';
 import {demoPlan} from '../src/fixtures';
+test('planning attempts reserve time for all remaining calls and fail before spending after deadline',async()=>{
+ const b=new Budget();b.planningDeadline=285000;
+ assert.equal(b.planningTimeout(90000,0),71250);
+ await b.take('gemini');assert.equal(b.planningTimeout(90000,71250),71250);
+ await b.take('gemini');assert.equal(b.planningTimeout(90000,142500),71250);
+ await b.take('freemodel');assert.equal(b.planningTimeout(90000,213750),71250);
+ assert.throws(()=>b.planningTimeout(90000,285000),{name:'TimeoutError'});
+ assert.equal(b.planningCalls,3);
+});
+test('timeout after response headers still reaches FreeModel fallback',async()=>{
+ const paths:string[]=[];
+ const server=createServer((req,res)=>{
+  paths.push(req.url!);req.resume();res.setHeader('Content-Type','application/json');
+  if(req.url==='/chat/completions')res.end(JSON.stringify({choices:[{finish_reason:'stop',message:{content:JSON.stringify(demoPlan)}}]}));
+  else{res.writeHead(200);res.write('{');} // Body never completes.
+ });
+ await new Promise<void>(r=>server.listen(0,'127.0.0.1',r));
+ const base=`http://127.0.0.1:${(server.address() as {port:number}).port}`;
+ try{
+  const b=new Budget();
+  const result=await planVideo('water cycle',{geminiKey:'test',geminiModel:'slow',geminiBase:base,freemodelKey:'test',freemodelBase:base,timeoutMs:200,elevenKey:'',voiceId:'',voiceModel:''},b);
+  assert.deepEqual(result,demoPlan);assert.equal(b.planningCalls,2);assert.equal(paths.at(-1),'/chat/completions');
+ }finally{server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));}
+});
 async function harness(run:(config:any,seen:any[],set:(mode:string)=>void)=>Promise<void>){
  const seen:any[]=[];let mode='503';
  const server=createServer(async(req,res)=>{

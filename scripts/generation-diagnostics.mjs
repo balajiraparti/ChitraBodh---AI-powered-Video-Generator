@@ -22,7 +22,7 @@ export const failureMessages = {
 export function safeDiagnostic(error, stage) {
   const provider = ['Gemini','ElevenLabs','NVIDIA','FreeModel'].includes(error?.provider) ? error.provider : undefined;
   const status = Number.isInteger(error?.status) && error.status>=400 && error.status<=599 ? error.status : undefined;
-  const candidate = provider && status ? provider.toUpperCase()+'_'+status : error?.code;
+  const candidate = provider && status ? provider.toUpperCase()+'_'+status : error?.name==='TimeoutError'?'TIMEOUT':error?.candidate?'STORYBOARD_INVALID':error?.code;
   const code = Object.hasOwn(failureMessages,candidate) ? candidate : 'GENERATION_FAILED';
   return {code, stage:['Starting generation','Planning scenes','Generating narration','Rendering video','Checking export'].includes(stage)?stage:'Starting generation',
     ...(provider ? {provider} : {}), ...(status ? {status} : {})};
@@ -31,6 +31,8 @@ export function safeDiagnostic(error, stage) {
 export function validationCategory(error) {
   const message = String(error?.message || '');
   const rules = [
+    [/timed out|timeout|deadline/i, 'provider_timeout'],
+    [/incomplete scene plan|truncated|no usable plan|invalid JSON/i, 'incomplete_output'],
     [/same objects|NEW object/, 'repeated_scene_objects'],
     [/overlap|closer than|moves straight through|free space/, 'object_layout'],
     [/meaningful movement/, 'missing_motion'],

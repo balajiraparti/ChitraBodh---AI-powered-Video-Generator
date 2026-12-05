@@ -2,6 +2,14 @@
 
 Updated 5 December 2026. Use this file to choose the next feature and record what ships. The first dashboard milestone ends when a newly registered creator can sign in, enter a topic, and download their narrated vertical video without using a terminal.
 
+## 5 December repeated storyboard failures — deadline and fallback recovery
+
+- Investigated the reported Sorting Robot draft in Atlas: two failed planning operations, no saved plan, and healthy storyboard/generation worker heartbeats. Production was still `2701c0e`, before the recent `fe86f4e` storyboard fixes. Its retained daemon log only recorded `GENERATION_FAILED/planning_validation`; the precise original provider error cannot be reconstructed from that log.
+- Fixed four-call planning time allocation to fit within the five-minute operation deadline with 15 seconds reserved for validation/settlement. Normalized timeouts during response-body reads so they trigger the configured provider fallback. Preserved candidate-repair instructions across transient errors. Added content-free attempt diagnostics and actionable timeout/provider/validation messages; no prompts, credentials or candidates are logged.
+- Checks: 138 tests passed, 13 opt-in database checks skipped; TypeScript, production dashboard build and diff checks passed. Local HTTP tests prove a stalled response body reaches FreeModel fallback and calls share the time budget. Initial sandbox runs could not connect to loopback/write build output; authorized reruns passed.
+- Live evidence: the same topic generated a valid plan; real ElevenLabs narration and Remotion/FFmpeg produced a validated 57.045-second captioned MP4 in ignored local run `d47de140-4095-4095-997a-df75cc19e87b`. A second inference run with the new deadline logic repaired a Gemini script-length failure and returned four scenes in 20.078 seconds / two calls. No saved draft or production job was overwritten, and no Instagram post was created.
+- Remaining/next: deploy web and workers together, verify hosted worker heartbeats, then retry the saved draft in the portal. Local rendering does not prove hosted Filebase delivery. Provider outages remain possible; scene validators and the four-call/global budget limits remain enforced.
+
 ## 5 December AI storyboard fallback, zero-move repair, and live render check
 
 - Investigated live `"The Pattern Detective..."` storyboard failures (`Could not prepare these scenes`) and tested Gemini (`gemini-3.5-flash-lite` + `gemini-3.8-flash`), FreeModel (`https://freemodel.in/v1`, `gpt-6.2-astra`), NVIDIA (`nvidia/nemotron-3.5-super-vl-120b-a12b`), ElevenLabs TTS, and Remotion MP4 rendering.

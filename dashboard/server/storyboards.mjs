@@ -141,7 +141,7 @@ export async function processStoryboard(store,infer){
  for(const op of expired)await settle(store,op,null,'The storyboard request timed out. Your saved plan is unchanged.');
  const op=await store.storyboardOperations.findOneAndUpdate({active:true,deadline:{$gt:now},attempts:{$lt:2},$or:[{state:'queued'},{state:'running',leaseUntil:{$lte:now}}]},[{$set:{state:'running',deadline:{$cond:[{$eq:['$state','queued']},new Date(+now+300000),'$deadline']},leaseUntil:new Date(+now+60000),expiresAt:new Date(+now+TWO_HOURS),fence:{$add:['$fence',1]},attempts:{$add:['$attempts',1]}}}],{sort:{createdAt:1,_id:1},returnDocument:'after'});
  if(!op)return false;
- const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),Math.max(1,+op.deadline-Date.now()));
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(new DOMException('Planning deadline exceeded','TimeoutError')),Math.max(1,+op.deadline-Date.now()));
  let pulse=Promise.resolve();
  const timer=setInterval(()=>{pulse=pulse.then(async()=>{
   const ok=await store.storyboardOperations.updateOne({_id:op._id,active:true,fence:op.fence,leaseUntil:{$gt:new Date()}},{$set:{leaseUntil:new Date(Date.now()+60000)}});
@@ -155,9 +155,10 @@ export async function processStoryboard(store,infer){
   const candidate=op.action==='edit'?scopeCandidate(op.sourcePlan,plan,op.args.scope==='scene'?op.args.sceneId:undefined,op.args.narration):plan;
   controller.signal.throwIfAborted();await settle(store,op,candidate);
  }catch(error){
- const {safeDiagnostic,validationCategory}=await import('../../scripts/generation-diagnostics.mjs');
+ const {safeDiagnostic,validationCategory,failureMessages}=await import('../../scripts/generation-diagnostics.mjs');
  console.error(JSON.stringify({event:'storyboard_failed',operationId:op._id,...safeDiagnostic(error,'Planning scenes'),category:validationCategory(error)}));
- await settle(store,op,null,'Could not prepare these scenes. Your saved plan is unchanged. Try again.');
+ const diagnostic=safeDiagnostic(error,'Planning scenes');
+ await settle(store,op,null,diagnostic.code==='GENERATION_FAILED'?'Could not prepare these scenes. Your saved plan is unchanged. Try again.':failureMessages[diagnostic.code]);
  }
  finally{clearInterval(timer);clearTimeout(timeout);await pulse;}
  return true;

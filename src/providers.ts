@@ -116,6 +116,13 @@ export class ProviderError extends Error {
 export class Budget {
   calls={gemini:0,nvidia:0,freemodel:0,elevenlabs:0};
   usingFreeModel=false;
+  planningDeadline?:number;
+  planningTimeout(requested:number,now=Date.now()){
+    if(this.planningDeadline===undefined)return requested;
+    const remaining=this.planningDeadline-now;
+    if(remaining<=0)throw new DOMException('Planning deadline exceeded','TimeoutError');
+    return Math.max(1,Math.min(requested,Math.floor(remaining/Math.max(1,4-this.planningCalls))));
+  }
   get planningCalls(){return this.calls.gemini+this.calls.nvidia+this.calls.freemodel;}
   unavailableGeminiModels=new Set<string>();
   selectedGeminiModel?:string;
@@ -125,8 +132,12 @@ export class Budget {
   async take(name:keyof Budget['calls']) {const limit=name==='elevenlabs'?3:4;const used=name==='elevenlabs'?this.calls.elevenlabs:this.planningCalls;if(used>=limit)throw new Error(`${name} request budget exhausted.`);this.calls[name]++;await this.onChange({...this.calls});}
 }
 async function request(url:string,headers:Record<string,string>,body:unknown,provider:string,budget:Budget,name:keyof Budget['calls'],timeoutMs:number,signal?:AbortSignal):Promise<any> {
+  signal?.throwIfAborted();
+  if(name!=='elevenlabs')timeoutMs=budget.planningTimeout(timeoutMs);
   await budget.take(name);
-  const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.any([AbortSignal.timeout(timeoutMs),...(signal?[signal]:[])])});
+  const requestSignal=AbortSignal.any([AbortSignal.timeout(timeoutMs),...(signal?[signal]:[])]);
+  try{
+  const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body),redirect:'error',signal:requestSignal});
   if(!response.ok){
     // Only expose the provider's bounded diagnostic, never raw response bodies or keys.
     const payload=await response.json().catch(()=>null) as any;
@@ -141,6 +152,12 @@ async function request(url:string,headers:Record<string,string>,body:unknown,pro
   const chunks:Uint8Array[]=[];let total=0;
   while(true){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>32_000_000){await reader.cancel();throw new Error('Provider response exceeds limit.');}chunks.push(value);}
   try{return JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{throw new Error('Provider returned invalid JSON.');}
+  }catch(error){
+    // A timeout while reading the response body otherwise surfaces as AbortError,
+    // preventing the same fallback used for a timeout before response headers.
+    if(requestSignal.aborted)throw requestSignal.reason;
+    throw error;
+  }
 }
 export async function planVideo(topic:string,config:ProviderConfig,budget:Budget,feedback='',signal?:AbortSignal):Promise<Plan> {
  const useFallback=config.storyboardProvider!=='nvidia'&&!!config.freemodelKey&&config.freemodelFallback!==false;
