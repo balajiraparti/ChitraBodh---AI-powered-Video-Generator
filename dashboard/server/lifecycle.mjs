@@ -109,6 +109,17 @@ export async function cleanupLifecycle(store,storageFor){
      await cleanProject(store,storageFor,row.ownerId,project._id);
     }
     if(await store.projects.findOne({ownerId:row.ownerId,status:{$ne:'deleted'}}))continue;
+    // Sweep owner-scoped orphan records as well, including interrupted legacy
+    // writes whose project registry is missing. Keep registries on any failure.
+    if(await store.jobs.findOne({ownerId:row.ownerId,active:true}))continue;
+    for await(const artifact of store.artifacts.find({ownerId:row.ownerId})){
+     if(artifact.state!=='deleted'){
+      await storageFor(artifact).remove(artifact.objectKey);
+      if(artifact.renderKey)await storageFor(artifact).remove(artifact.renderKey);
+     }
+     await store.artifacts.deleteOne({_id:artifact._id,ownerId:row.ownerId});
+    }
+    for(const name of ['jobs','versions','storyboardOperations','storyboardHeads','storyboardSnapshots'])await store[name].deleteMany({ownerId:row.ownerId});
     for(const name of ['ideaCommands','ideaPayloads','revisionInputs','revisionPlans','storyboardReceipts','approvedStoryboards'])await store[name].deleteMany({ownerId:row.ownerId});
     for(const name of ['preferences','instagramConnections','ideaLocks'])await store[name].deleteOne({_id:row.ownerId});
     await store.db.collection('storyboardAdmissions').deleteOne({_id:row.ownerId});

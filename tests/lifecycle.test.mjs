@@ -40,6 +40,22 @@ function fixture(){
  return store;
 }
 const request={expectedRevision:1,confirmed:true};
+test('account cleanup retries orphan files and preserves other owners',async()=>{
+ const s=fixture();
+ s.artifacts.rows.push({_id:'orphan',ownerId:'alice',projectId:'missing',state:'ready',objectKey:'orphan-video',renderKey:'orphan-render'},{_id:'foreign',ownerId:'bob',state:'ready',objectKey:'keep'});
+ s.versions.rows.push({_id:'orphan-version',ownerId:'alice',projectId:'missing'});
+ await requestAccountDeletion(s,'alice',randomUUID(),{confirmed:true},new Date());
+ let failing=true;const removed=[];
+ const storage=()=>({remove:async key=>{removed.push(key);if(key==='orphan-render'&&failing)throw Error('temporary failure');}});
+ await cleanupLifecycle(s,storage);
+ assert.equal(s.lifecycleJobs.rows[0].state,'retrying');
+ assert.ok(s.artifacts.rows.some(row=>row._id==='orphan'));
+ failing=false;await cleanupLifecycle(s,storage);
+ assert.equal(s.lifecycleJobs.rows[0].state,'completed');
+ assert.deepEqual(s.artifacts.rows.map(row=>row._id),['foreign']);
+ assert.equal(s.versions.rows.length,0);
+ assert.deepEqual(removed,['orphan-video','orphan-render','orphan-video','orphan-render']);
+});
 test('project deletion validates ownership, explicit confirmation, revision and replay',async()=>{
  const s=fixture(),key=randomUUID();
  assert.equal((await requestProjectDeletion(s,'bob','p',key,request)).status,404);
