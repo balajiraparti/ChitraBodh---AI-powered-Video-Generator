@@ -1,4 +1,5 @@
 import {readFile} from 'node:fs/promises';
+import {finiteWorker} from './worker-mode.mjs';
 import {ObjectId} from 'mongodb';
 import {loadApprovedStoryboard} from '../dashboard/server/storyboards.mjs';
 import {loadRevisionContext} from '../dashboard/server/revisions.mjs';
@@ -20,6 +21,7 @@ while (!token) {
   try { token = await ownSlot(store); }
   catch (error) {
     if (error.code !== 'WORKER_BUSY') throw error;
+    if (finiteWorker) { await store.client.close(); process.exit(0); }
     await new Promise(resolve => setTimeout(resolve, 1000));
   }
 }
@@ -49,7 +51,7 @@ try{
     await cleanupLifecycle(store,artifactStorage);
     await cleanupMedia(store,artifactStorage);
     const job=await claimJob(store,token);
-    if(!job){await cleanup();await new Promise(r=>setTimeout(r,1000));continue;}
+    if(!job){await cleanup();if(finiteWorker)break;await new Promise(r=>setTimeout(r,1000));continue;}
     const controller=new AbortController();
     current=controller;
     let pulse=Promise.resolve();
@@ -113,6 +115,7 @@ try{
       if(manifest)await purgeRun(manifest.id);
       await cleanup();
     }
+    if(finiteWorker)break;
   }
 }finally{
   clearInterval(leaseHeartbeat);

@@ -2,6 +2,14 @@
 
 Updated 5 December 2026. Use this file to choose the next feature and record what ships. The first dashboard milestone ends when a newly registered creator can sign in, enter a topic, and download their narrated vertical video without using a terminal.
 
+## 8 December Cloud Run Jobs migration — bounded-worker checkpoint
+
+- Replacing exhausted Vercel daemon hosting with on-demand Cloud Run Jobs while keeping the dashboard URL, MongoDB queue, Filebase storage and Instagram callback unchanged. `WORKER_RUN_ONCE=true` makes generation/storyboard tasks process one item and exit; publishing drains due steps briefly. Default local daemon behavior is preserved.
+- Added private IAM-protected dispatcher contract and container/build configuration in [Cloud Run deployment guide](deploy/cloud-run/README.md). One-minute dispatch checks, execution overlap detection, MongoDB launch locks, conservative daily launch counters, explicit deployment expiry, zero automatic job retries, and role-scoped 150-second readiness records prevent idle daemon billing and stale readiness. Existing job fencing is unchanged.
+- Local checks: six dispatcher/readiness tests; full suite 144 passed, 13 opt-in database tests skipped; TypeScript and dashboard production build passed. Initial restricted local-network tests failed with EACCES; authorized rerun passed. Orbit discovery was unavailable and the installed Postman CLI does not support `status`; Google REST documentation and local regression tests were used. Live provider/Cloud Run verification remains separate.
+- GCP project `chitrabodh` is linked to the welcome-credit billing account. Required APIs, private image repository, isolated runtime/build/scheduler identities, and approved allowlisted Secret Manager payloads are configured. Gross-credit INR 1,000 and net-charge INR 50 monthly alert budgets were created; neither is a hard cap. Image build is underway.
+- Remaining: complete image build; deploy jobs and private dispatcher; validate IAM, finite exit, authenticated invocation and live generation/Filebase delivery; deploy the matching web readiness change; only then activate Scheduler. No VM or Instagram test post created. Daily caps and a seven-day dispatch window are initial rollout safeguards, not a promise that all external costs are capped.
+
 ## 5 December repeated storyboard failures — deadline and fallback recovery
 
 - Investigated the reported Sorting Robot draft in Atlas: two failed planning operations, no saved plan, and healthy storyboard/generation worker heartbeats. Production was still `2701c0e`, before the recent `fe86f4e` storyboard fixes. Its retained daemon log only recorded `GENERATION_FAILED/planning_validation`; the precise original provider error cannot be reconstructed from that log.

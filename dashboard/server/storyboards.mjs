@@ -1,4 +1,5 @@
 import {touchOwner} from './lifecycle-guard.mjs';
+import {batchWorkerAvailable} from './worker-availability.mjs';
 import {randomUUID,createHash} from 'node:crypto';
 import {ObjectId} from 'mongodb';
 import {z} from 'zod';
@@ -82,7 +83,7 @@ export async function storyboardCommand(store,ownerId,id,action,key,body){
    }
    if(await store.storyboardOperations.countDocuments({ownerId,active:true},opts)>=15)return fail(409,'STORYBOARD_QUEUE_FULL');
    const worker=await store.workerSlots.findOne({_id:'storyboard-health',heartbeatAt:{$gt:new Date(+now-45000)}},opts);
-   if(!worker)return fail(503,'STORYBOARD_WORKER_UNAVAILABLE');
+   if(!worker&&!await batchWorkerAvailable(store,'storyboard',now,opts))return fail(503,'STORYBOARD_WORKER_UNAVAILABLE');
    if(args.sceneId&&!head.plan.scenes.some(s=>s.id===args.sceneId))return fail(422,'SCENE_NOT_FOUND');
    const opId=randomUUID(),baseRevision=(head?.revision||0),expiresAt=action==='start'?(head?.plan&&head.expiresAt>now?head.expiresAt:new Date(+now+STORYBOARD_RETENTION_MS)):head.expiresAt;
    const op={_id:opId,ownerId,projectId:id,boardId:id,baseRevision,projectRevision:project.revision,action,args,boardExpiresAt:head?.plan&&head.expiresAt>now?head.expiresAt:null,sourcePlan:action==='edit'?head.plan:null,topicHash,topic:project.topic,expiresAt:new Date(+now+TWO_HOURS),state:'queued',active:true,fence:0,attempts:0,createdAt:now,deadline:new Date(+now+TWO_HOURS),leaseUntil:new Date(0)};

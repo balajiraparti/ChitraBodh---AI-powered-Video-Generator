@@ -1,4 +1,5 @@
 import {receipt} from './generations.mjs';
+import {batchWorkerAvailable} from './worker-availability.mjs';
 import {canReadMedia} from './media.mjs';
 import {sceneAccessibilityList} from '../../src/accessibility-media';
 
@@ -7,6 +8,7 @@ export async function jobStatus(store,job,now=new Date()){
   if(job.state==='queued'&&store.workerSlots){
     const slot=await store.workerSlots.findOne({_id:'generation'},{projection:{leaseUntil:1}});
     result.workerAvailable=!!slot?.leaseUntil&&new Date(slot.leaseUntil)>now;
+    if(!result.workerAvailable)result.workerAvailable=await batchWorkerAvailable(store,'generation',now);
   }
   result.isCaptionVariant=job.kind==='caption';
   if(store.versions && (['revision','caption'].includes(job.kind)||job.state==='succeeded')){
