@@ -2,6 +2,14 @@
 
 Updated 11 December 2026. Use this file to choose the next feature and record what ships. The first dashboard milestone ends when a newly registered creator can sign in, enter a topic, and download their narrated vertical video without using a terminal.
 
+## 11 December F00 scene-study hero and hover preview
+
+- Refined the landing page around the existing cream/forest palette, serif accent and supplied water-cycle video. Audit: the oversized player unbalanced the hero; technical feature copy obscured the user benefit. Direction: visual lessons for creators; calm, warm, precise; paper and forest ink; the real explainer is the main visual; a question-to-video connector and layered frame echo the brand's stacked scenes. Existing workspace/sign-in routes and the scroll-driven Understanding Thread remain intact.
+- Added `LandingVideo` with a 240ms hover delay and a four-second muted preview, a 4px frame lift, restrained paper-layer separation, playback progress line and explicit Watch/Pause/Resume controls. Manual playback enables audio and native seeking/fullscreen controls and survives pointer exit. Hover stops on exit; all playback pauses offscreen or when the tab becomes hidden. No video fetch occurs on initial load or brief pointer crossings. Media failures retain a direct-video link and readable recovery text.
+- Hover playback is disabled for touch devices, reduced-motion preferences (including the existing app setting), and data saver. Keyboard and touch users retain deliberate playback; stop-preview focus returns to the watch button. Asynchronous playback is fenced against late resolution after pointer exit. Native controls remain available without JavaScript. No animation library or production dependency was added.
+- Checks: TypeScript and nine media-accessibility/usability checks passed. Local Chrome browser checks cover playback lifecycle, keyboard activation, reduced motion, data saver, failed media, and 320px/390px reflow without horizontal overflow. Desktop/mobile screenshots were inspected. Repeat browser QA with `node tests/landing-video.browser.mjs` after the documented temporary Playwright install and starting the dashboard on port 4174; `LANDING_TEST_URL` selects a deployed site. Final build/deployment checks pending below.
+- Remaining: production deployment and hosted browser verification. Real-device Safari/VoiceOver and full WCAG sign-off are not claimed. Cloud Run worker code and billing are untouched by this frontend refinement.
+
 ## 11 December F00 playable landing-page sample
 
 - Replaced the illustrated placeholder, `v0.9` badge, topic switcher and obsolete illustration dialog with the supplied water-cycle MP4. The hero keeps the existing brand layout, sign-in CTA and workspace preview link. The public sample is intentionally permanent, separate from private creators' two-hour media retention.

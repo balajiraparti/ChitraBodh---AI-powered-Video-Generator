@@ -8,6 +8,7 @@ import './daylight.css';
 import './storyboard.css';
 import './motion.css';
 import './accessibility.css';
+import './landing.css';
 
 const destinations = [['/dashboard', 'My videos'], ['/create', 'Create video'], ['/storyboards', 'Storyboards'], ['/scheduled', 'Scheduled posts'], ['/settings', 'Settings']];
 export default function Workspace({ Component, pageProps }) {
