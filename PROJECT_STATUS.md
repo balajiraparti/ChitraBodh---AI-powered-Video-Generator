@@ -1,6 +1,14 @@
 # ChitraBodh project status
 
-Updated 9 December 2026. Use this file to choose the next feature and record what ships. The first dashboard milestone ends when a newly registered creator can sign in, enter a topic, and download their narrated vertical video without using a terminal.
+Updated 11 December 2026. Use this file to choose the next feature and record what ships. The first dashboard milestone ends when a newly registered creator can sign in, enter a topic, and download their narrated vertical video without using a terminal.
+
+## 11 December F00 playable landing-page sample
+
+- Replaced the illustrated placeholder, `v0.9` badge, topic switcher and obsolete illustration dialog with the supplied water-cycle MP4. The hero keeps the existing brand layout, sign-in CTA and workspace preview link. The public sample is intentionally permanent, separate from private creators' two-hour media retention.
+- Added a responsive 9:16 native video player with play/pause, seeking, volume and fullscreen controls, inline mobile playback, an accessible name, visible description and direct-video fallback. No autoplay or video preloading; a 38 KB poster appears before playback. The supplied narration and burned-in captions are preserved. The MP4 was remuxed for fast-start streaming without re-encoding (1080×1920, H.264/AAC, 69.675 seconds, 5.75 MB).
+- Checks: TypeScript and all nine existing media-accessibility/usability checks passed; FFmpeg decoded the entire published asset without errors. A sandbox build encountered a filesystem `EPERM`; production build rerun with authorized output access passed. Generated homepage HTML confirms the player/poster and workspace link are present and the old placeholder text is absent. The earlier Git sync was blocked by approval-review usage limits; resumed fetch verified no outstanding commits on either side of `dev`.
+- Deployment and live playback verification pending below. Cloud Run does not need rebuilding for this change: the worker Dockerfile includes `dashboard/server`, not `dashboard/pages` or `dashboard/public`; worker behavior and infrastructure are unchanged.
+- Next: deploy the exact reviewed `dev` commit to Vercel production and check the public landing page, poster and video byte-range delivery. Assistive-technology/manual mobile playback review remains a separate check.
 
 ## 9 December Cloud Run all-worker smoke verification & billing check
 

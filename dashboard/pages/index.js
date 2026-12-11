@@ -1,9 +1,6 @@
-import {useRef,useState} from 'react';
-import StitchIllustration from '../components/StitchIllustration';
 import UnderstandingThread from '../components/UnderstandingThread';
 import UiIcon from '../components/UiIcon';
-function SearchDiagram({onExpand}){return <div className="search-diagram"><h2>Linear search</h2><p>Find 2, starting at index 0.</p><div className="array">{[4,7,2,9].map((n,i)=><span key={n}>{n}<small>{['×','×','✓',''][i]}</small></span>)}</div>{onExpand && <button onClick={onExpand}>Expand preview</button>}</div>}
-export default function Home(){const [search,setSearch]=useState(false);const dialog=useRef(null);return <div className="stitch-home"><section className="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-start mb-24">
+export default function Home(){return <div className="stitch-home"><section className="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-start mb-24">
 
 <div className="lg:col-span-7 flex flex-col pt-2 lg:pt-6">
 
@@ -16,57 +13,29 @@ export default function Home(){const [search,setSearch]=useState(false);const di
 <p className="text-body-lg font-body-lg text-secondary mb-8 max-w-lg leading-relaxed">Turn a topic into a narrated explainer with diagrams that move with the explanation.</p>
 
 <div className="flex flex-wrap items-center gap-space-md mb-12">
-<a className="h-[44px] px-5 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md font-semibold hover:bg-primary transition-all duration-150 active:scale-[0.99] flex items-center gap-2 shadow-sm" href="/sign-in">
+<a className="min-h-[44px] px-5 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md font-semibold hover:bg-primary transition-all duration-150 active:scale-[0.99] flex items-center gap-2 shadow-sm" href="/sign-in">
 <span className="">Create a video</span>
 <UiIcon name="play_circle" size={18}/>
 </a>
 <a className="h-[44px] px-4 rounded-xl border border-brand-stroke bg-surface-container-lowest text-brand-ink font-label-md text-label-md font-semibold hover:bg-surface-container-low transition-colors duration-150 active:scale-[0.99] flex items-center gap-2" href="/preview"><span className="">Explore preview</span><UiIcon name="south" size={18} className="text-brand-muted"/></a>
 </div>
 
-<div className="w-full max-w-xl bg-surface-container-lowest rounded-2xl border border-brand-stroke p-5 transition-all">
-<div className="flex items-center justify-between mb-3">
-<span className="text-label-sm font-label-sm uppercase tracking-wider text-brand-muted">Illustrated example · choose a topic to explore</span>
-</div>
-<div className="example-topic-controls flex items-center gap-2 bg-surface-container-low rounded-xl border border-brand-stroke p-1.5 focus-within:border-primary-container transition-colors">
-<div className="pl-2.5 text-brand-muted">
-<UiIcon name="edit_note" size={20}/>
-</div>
-<select aria-label="Example topic" value={search?"search":"water"} onChange={e=>setSearch(e.target.value==="search")}><option value="water">Explain the water cycle</option><option value="search">Explain linear search</option></select>
-<a className="min-h-[44px] px-3.5 rounded-lg bg-surface-container-lowest border border-brand-stroke text-brand-ink font-label-sm text-label-sm font-semibold hover:bg-surface-container-high transition-colors duration-150 flex items-center gap-1 flex-shrink-0" href="/sign-in"><span className="">Create a video</span><UiIcon name="arrow_forward" size={16} className="text-primary"/></a>
-</div>
-
-</div>
-
 </div>
 
 <div className="lg:col-span-5 flex flex-col items-center lg:items-end justify-center">
-
-<div className="w-full max-w-[360px] h-[640px] bg-surface-container-lowest border border-brand-stroke rounded-[20px] shadow-[0_4px_24px_-4px_rgba(32,43,39,0.06)] flex flex-col overflow-hidden relative">
-
-<div className="w-full py-1.5 px-3 bg-surface-container-high border-b border-brand-stroke flex items-center justify-between text-label-sm font-label-sm text-brand-muted z-20">
-<div className="flex items-center gap-1.5 truncate">
-<span className="w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0"></span>
-<span className="truncate">Illustrated preview — sample video coming soon</span>
-</div>
-<span className="text-[10px] text-brand-muted flex-shrink-0 font-mono">v0.9</span>
-</div>
-
-<div className="px-3 pt-2.5 pb-2 bg-surface-container-lowest border-b border-brand-stroke flex items-center justify-between z-20">
-<div className="flex items-center gap-1.5">
-<button className="px-3 py-1 rounded-full text-label-sm font-label-sm bg-brand-ink text-surface-container-lowest font-medium shadow-sm transition-transform active:scale-95" aria-pressed={!search} onClick={()=>setSearch(false)}>
-                Water cycle
-              </button>
-<button className="px-3 py-1 rounded-full text-label-sm font-label-sm bg-surface-container-low text-secondary border border-brand-stroke hover:text-brand-ink transition-colors" aria-pressed={search} onClick={()=>setSearch(true)}>
-                Linear search
-              </button>
-</div>
-<UiIcon name="tune" size={18} className="text-brand-muted"/>
-</div>
-
-{search?<SearchDiagram onExpand={()=>dialog.current.showModal()}/>:<StitchIllustration onExpand={()=>dialog.current.showModal()}/>}
-
-<div className="py-1 px-3 bg-surface-container text-center border-t border-brand-stroke"><span className="text-[10px] font-mono text-brand-muted">Topic: Explain {search?"linear search":"the water cycle"} • 9:16 vertical explainer</span></div>
-</div>
+<figure className="landing-preview" aria-labelledby="landing-preview-title">
+<video controls playsInline preload="none" width="1080" height="1920"
+  poster="/media/water-cycle-poster.jpg" aria-label="Water cycle — a Chitrabodh sample explainer"
+  aria-describedby="landing-preview-description">
+  <source src="/media/water-cycle.mp4" type="video/mp4"/>
+  Your browser does not support embedded video. <a href="/media/water-cycle.mp4">Watch the water-cycle explainer</a>.
+</video>
+<figcaption>
+  <strong id="landing-preview-title">An idea, brought to life.</strong>
+  <span id="landing-preview-description">Watch our water-cycle explainer. 1 min 10 sec · Narration and on-screen captions.</span>
+  <a href="/media/water-cycle.mp4">Open video in a new page</a>
+</figcaption>
+</figure>
 </div>
 </section><UnderstandingThread/><section className="pt-8 pb-16 border-t border-brand-stroke" id="how-it-works">
 
@@ -105,4 +74,4 @@ export default function Home(){const [search,setSearch]=useState(false);const di
 </div>
 </div>
 </div>
-</section><dialog ref={dialog} className="demo-dialog" aria-labelledby="demo-preview-title"><form method="dialog"><button autoFocus>Close preview</button></form><h2 id="demo-preview-title">ChitraBodh Explainer Preview</h2><div className="expanded-canvas">{search?<SearchDiagram/>:<img src="/expanded-water.svg" alt="Illustrated atmospheric water cycle"/>}</div><h3>Example narration</h3><p>{search?"Check each element until the target matches.":"Solar heat turns water into vapor. Cooling forms clouds, and precipitation returns water to the surface."}</p></dialog></div>;}
+</section></div>;}
