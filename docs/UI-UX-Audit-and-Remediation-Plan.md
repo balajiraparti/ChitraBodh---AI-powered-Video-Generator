@@ -217,28 +217,28 @@ Related historical docs (kept intact as supporting context):
 ## Next-Build Remediation Roadmap
 
 ### Slice 1 — Critical Mobile, Touch Target & High-Impact CSS Fixes
-- [ ] **C1**: Extract shared `.btn` / button base styling outside `section button` so `/scheduled`, `/deletions`, `PublicationSchedule`, and `/dashboard` search/polling controls meet `>= 44px` targets cleanly.
-- [ ] **C2**: Scope `shell.css` mobile fixed-bottom `nav` rule strictly to the primary nav, add icons + readable single-line labels, and keep mobile account/settings reachable.
-- [ ] **C3**: Remove full-card `::after` overlay collision behind `LifecycleDelete` in `.compact-library`.
-- [ ] **CH1**: Define `.eyebrow` CSS and update stale Instagram publishing/scheduling helper copy.
-- [ ] **CH4**: Add accessible Daylight danger button styling across all five destructive confirmation actions.
+- [x] **C1**: Extract shared `.btn` / button base styling outside `section button` so `/scheduled`, `/deletions`, `PublicationSchedule`, and `/dashboard` search/polling controls meet `>= 44px` targets cleanly.
+- [x] **C2**: Scope `shell.css` mobile fixed-bottom `nav` rule strictly to the primary nav, add icons + readable single-line labels, and keep mobile account/settings reachable.
+- [x] **C3**: Remove full-card `::after` overlay collision behind `LifecycleDelete` in `.compact-library`.
+- [x] **CH1**: Define `.eyebrow` CSS and update stale Instagram publishing/scheduling helper copy.
+- [x] **CH4**: Add accessible Daylight danger button styling across all five destructive confirmation actions.
 
 ### Slice 2 — Forms, Error Accessibility, Playback & Timezone Consistency
-- [ ] **CH2**: Upgrade error announcements (`role="alert"`, error placement, focus movement) across `create.jsx`, `settings.js`, `CaptionVariants.jsx`, `Versions.jsx`, and add password visibility toggle on `sign-in.jsx`.
-- [ ] **CH3**: Remove pre-disabled state on idle submit buttons (`create.jsx`, `storyboards/[id].jsx`, `publish/[id].jsx`, `Versions.jsx`); validate & focus feedback on submit, keeping in-flight lock.
-- [ ] **H1**: Unify workspace video player (`jobs/[id].jsx`, `publish/[id].jsx`) with Video.js v10 Daylight skin, sync `sceneDescriptions` seeking, style `StoryboardPreview` scrubber, and wire interactive scene beats on `storyboards/[id].jsx`.
-- [ ] **H2**: Route all workspace timestamps through a shared timezone-aware formatter respecting Settings preference.
+- [x] **CH2**: Upgrade error announcements (`role="alert"`, error placement, focus movement) across `create.jsx`, `settings.js`, `CaptionVariants.jsx`, `Versions.jsx`, and add password visibility toggle on `sign-in.jsx`.
+- [x] **CH3**: Remove pre-disabled state on idle submit buttons (`create.jsx`, `storyboards/[id].jsx`, `publish/[id].jsx`, `Versions.jsx`); validate & focus feedback on submit, keeping in-flight lock.
+- [x] **H1**: Unify workspace video player (`jobs/[id].jsx`, `publish/[id].jsx`) with Video.js v10 Daylight skin, sync `sceneDescriptions` seeking, style `StoryboardPreview` scrubber, and wire interactive scene beats on `storyboards/[id].jsx`.
+- [x] **H2**: Route all workspace timestamps through a shared timezone-aware formatter respecting Settings preference.
 
 ### Slice 3 — Chrome Polish, Dialogs, Skeletons & Hygiene
-- [ ] **H3**: Replace `/preview` stub content, convert remaining internal `<a>` tags to `<Link>`, unify sub-page header links, and suppress redundant self-links on `/create`.
-- [ ] **M1**: Replace `window.confirm` in `storyboards/[id].jsx` with Daylight `<dialog>`, and replace `window.location.reload()` + raw UUID labels on `/deletions`.
-- [ ] **M2**: Add reserved skeleton states (`scheduled.jsx`, `InstagramConnection.jsx`, `publish/[id].jsx`) and quiet live-sync indicators.
-- [ ] **M3**: Consolidate CSS palette tokens, prune verified dead prototype CSS, derive narrator names from catalog, resolve `StitchIllustration.jsx` + `tests/usability-improvements.test.tsx`, and add `<meta name="description">` in `_app.js`.
+- [x] **H3**: Replace `/preview` stub content, convert remaining internal `<a>` tags to `<Link>`, unify sub-page header links, and suppress redundant self-links on `/create`.
+- [x] **M1**: Replace `window.confirm` in `storyboards/[id].jsx` with Daylight `<dialog>`, and replace `window.location.reload()` + raw UUID labels on `/deletions`.
+- [x] **M2**: Add reserved skeleton states (`scheduled.jsx`, `InstagramConnection.jsx`, `publish/[id].jsx`) and quiet live-sync indicators.
+- [x] **M3**: Consolidate CSS palette tokens, prune verified dead prototype CSS, derive narrator names from catalog, resolve `StitchIllustration.jsx` + `tests/usability-improvements.test.tsx`, and add `<meta name="description">` in `_app.js`.
 
-## Verification Checklist (Per Slice)
-- [ ] `npm run typecheck`
-- [ ] `npm test`
-- [ ] `npm run dashboard:build`
-- [ ] `node tests/landing-video.browser.mjs`
-- [ ] `git diff --check`
-- [ ] Chrome inspection across desktop (`1440px`) and mobile (`390px` / `320px`) plus keyboard-only focus walk
+## Verification Checklist
+- [x] `npm run typecheck`
+- [x] `npm test` (`147` passed, `13` opt-in Atlas DB tests skipped, including new [tests/ui-ux-remediation.test.tsx](../tests/ui-ux-remediation.test.tsx))
+- [x] `npm run dashboard:build`
+- [x] `node tests/landing-video.browser.mjs` (`17` Chrome checks passed)
+- [x] `git diff --check`
+- [x] Chrome inspection across desktop (`1440px`) and mobile (`390px` / `320px`) on live built routes (`/`, `/preview`, `/sign-in`), plus SSR/DOM regression verification across authenticated routes (`create`, `dashboard`, `storyboards`, `jobs/[id]`, `publish/[id]`, `scheduled`, `settings`, `deletions`)

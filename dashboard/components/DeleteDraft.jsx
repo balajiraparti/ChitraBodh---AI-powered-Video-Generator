@@ -18,10 +18,10 @@ export default function DeleteDraft({draft,disabled,onBusy,onDeleted}){
   }catch{setError('Could not confirm deletion. Retry to check the same request.');}
   finally{running.current=false;setPending(false);onBusy(false);}
  }
- return <div className="draft-deletion"><button type="button" disabled={disabled} onClick={()=>{key.current=null;setError('');dialog.current.showModal();}}>Delete saved draft</button><small>Only unused drafts can be deleted. Save any changes first.</small>
+ return <div className="draft-deletion"><button type="button" className="btn-danger" disabled={disabled} onClick={()=>{key.current=null;setError('');dialog.current.showModal();}}>Delete saved draft</button><small>Only unused drafts can be deleted. Save any changes first.</small>
   <dialog ref={dialog} aria-labelledby="delete-draft-title" aria-describedby="delete-draft-description" onCancel={event=>{if(running.current)event.preventDefault();}}>
    <h2 id="delete-draft-title">Delete this saved draft?</h2><p id="delete-draft-description">This removes the saved idea from My videos and cannot be undone. Drafts with storyboard or video history are protected.</p>
-   {error&&<p role="alert">{error}</p>}<div className="composer-actions"><button type="button" autoFocus disabled={pending} onClick={()=>dialog.current.close()}>Keep draft</button><button type="button" disabled={pending} onClick={remove}>{pending?'Deleting…':'Delete draft'}</button></div>
+   {error&&<p role="alert" className="form-alert">{error}</p>}<div className="composer-actions"><button type="button" autoFocus disabled={pending} onClick={()=>dialog.current.close()}>Keep draft</button><button type="button" className="btn-danger-solid" disabled={pending} onClick={remove}>{pending?'Deleting…':'Delete draft'}</button></div>
   </dialog>
  </div>;
 }

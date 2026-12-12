@@ -11,8 +11,6 @@ import UiIcon from '../dashboard/components/UiIcon';
 // @ts-ignore Dashboard components/pages are plain JavaScript.
 import StitchComposition from '../dashboard/components/StitchComposition';
 // @ts-ignore Dashboard components/pages are plain JavaScript.
-import StitchIllustration from '../dashboard/components/StitchIllustration';
-// @ts-ignore Dashboard components/pages are plain JavaScript.
 import StoryboardPreview from '../dashboard/components/StoryboardPreview';
 // @ts-ignore Dashboard components/pages are plain JavaScript.
 import Storyboard from '../dashboard/pages/storyboards/[id]';
@@ -27,7 +25,7 @@ import {LibraryQueryError,normalizeLibraryFilter,projectPage} from '../dashboard
 
 test('oversized icon font is removed and replaced with lightweight inline SVG icons',()=>{
   assert.equal(existsSync('dashboard/public/material-symbols.woff2'),false);
-  for(const path of ['dashboard/pages/daylight.css','dashboard/pages/index.js','dashboard/components/InstagramConnection.jsx','dashboard/components/StitchComposition.jsx','dashboard/components/StitchIllustration.jsx']){
+  for(const path of ['dashboard/pages/daylight.css','dashboard/pages/index.js','dashboard/components/InstagramConnection.jsx','dashboard/components/StitchComposition.jsx']){
     assert.doesNotMatch(readFileSync(path,'utf8'),/material-symbols/);
   }
   const decorative=renderToStaticMarkup(<UiIcon name="wb_sunny" size={24}/>);
@@ -35,7 +33,7 @@ test('oversized icon font is removed and replaced with lightweight inline SVG ic
   const labeled=renderToStaticMarkup(<UiIcon name="info" size={20} label="Information"/>);
   assert.match(labeled,/<svg[^>]+role="img"[^>]+aria-label="Information"/);
   assert.match(renderToStaticMarkup(<StitchComposition/>),/<svg/);
-  assert.match(renderToStaticMarkup(<StitchIllustration onExpand={()=>{}}/>),/<svg/);
+  assert.equal(existsSync('dashboard/components/StitchIllustration.jsx'),false);
 });
 
 test('library search and status filters validate inputs, scope by owner and bind cursors',async()=>{
@@ -99,7 +97,7 @@ test('storyboard preview caches shared timeline and matches SSR and initial clie
   const router:any={pathname:'/storyboards/[id]',query:{id:'b'},asPath:'/storyboards/b',isFallback:false,push:async()=>true,prefetch:async()=>{}};
   const sbHtml=renderToStaticMarkup(<RouterContext.Provider value={router}><Storyboard id="b" initial={{id:'b',projectId:'b',revision:3,planHash:'a'.repeat(64),plan:demoPlan,settings:{voiceCatalogId:'adam',captions:true},topic:'Water cycle',state:'editable',expiresAt:new Date(Date.now()+7200_000).toISOString(),serverNow:new Date().toISOString(),operation:null,candidate:null,stale:false}} initialError={null}/></RouterContext.Provider>);
   assert.match(sbHtml,/Saved revision 3/);
-  assert.match(sbHtml,/Enter feedback above to enable Preview AI changes/);
+  assert.match(sbHtml,/Enter feedback above to request AI changes/);
 
   const activeSb=renderToStaticMarkup(<RouterContext.Provider value={router}><Storyboard id="b" initial={{id:'b',projectId:'b',revision:3,planHash:'a'.repeat(64),plan:demoPlan,settings:{voiceCatalogId:'adam',captions:true},topic:'Water cycle',state:'editable',expiresAt:new Date(Date.now()+7200_000).toISOString(),serverNow:new Date().toISOString(),operation:{id:'op',state:'running'},candidate:null,stale:false}} initialError={null}/></RouterContext.Provider>);
   assert.match(activeSb,/Refresh status/);

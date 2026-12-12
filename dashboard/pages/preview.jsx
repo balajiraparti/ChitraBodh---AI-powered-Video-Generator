@@ -1,8 +1,27 @@
+import React,{useMemo} from 'react';
 import Link from 'next/link';
+import StoryboardPreview from '../components/StoryboardPreview';
+import {demoPlan} from '../../src/fixtures';
+import {storyboardEstimate} from '../../src/storyboard-preview';
+
 export default function Preview(){
-  return <><h1>Workspace preview</h1><div className="library-grid"><section>
-    <h2>My videos</h2><p>In your workspace, each topic stays here while its video is being created.</p>
-    <article><h3>The water cycle</h3><p>Sample project · Creating narration</p></article>
-    <Link className="action" href="/sign-in">Sign in to create your own</Link>
-  </section><aside className="studio-note"><h2>Canvas preview</h2><div className="empty-frames" aria-hidden="true"><i/><i/></div><p>9:16 vertical explainer</p></aside></div></>;
+  const timeline=useMemo(()=>storyboardEstimate(demoPlan),[]);
+  const scenes=demoPlan.scenes.slice(0,3);
+  return <section className="sb-workspace">
+    <div className="subpage-nav"><Link className="back-link" href="/">← Back to home</Link><Link href="/sign-in">Sign in to Studio</Link></div>
+    <p className="eyebrow">WORKSPACE PREVIEW</p>
+    <h1>How your storyboard comes together</h1>
+    <p>Every topic becomes an editable set of 9:16 visual scenes before you spend time rendering voiceover or video.</p>
+    <div className="button-row">
+      <Link className="action" href="/sign-in">Create your own video</Link>
+      <Link href="/dashboard">Open My videos</Link>
+    </div>
+    <div className="preview-scenes">
+      {scenes.map((scene,index)=><article className="preview-scene-card" key={scene.id}>
+        <StoryboardPreview plan={demoPlan} timeline={timeline} sceneIndex={index} captions={false}/>
+        <h3>{index+1}. {scene.heading}</h3>
+        <p>{scene.narration}</p>
+      </article>)}
+    </div>
+  </section>;
 }

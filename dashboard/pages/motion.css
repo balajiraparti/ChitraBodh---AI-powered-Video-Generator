@@ -182,11 +182,19 @@ html[data-motion=reduce] .thread-ink { stroke-dashoffset: 0; }
  .assembly-connectors,.assembly-particles { display: none; }
  .understanding-thread .thread-scenes { max-width: 340px; }
 }
-@media(prefers-reduced-motion:reduce) {
- .understanding-thread .thread-stop { transform: none!important; }
- .assembly-particles { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="reduce"]) .ui-skeleton-line {
+    animation: ui-shimmer 1.4s ease-in-out infinite;
+  }
+}
+@keyframes ui-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .understanding-thread .thread-stop { transform: none!important; }
+  .assembly-particles { display: none; }
+  .ui-skeleton-line { animation: none; background: #eaece6; }
 }
 html[data-motion=reduce] .understanding-thread .thread-stop { transform: none!important; }
+html[data-motion=reduce] .ui-skeleton-line { animation: none; background: #eaece6; }
 
 .assembly-cta { position: relative; z-index: 6; text-align: center; padding-top: 20px; flex-shrink: 0; }
 #daylight .assembly-cta p { margin: 0 0 10px; font-size: 14px; color: var(--muted); }

@@ -4,6 +4,8 @@ import {useRouter} from 'next/router';
 import {useEffect,useState} from 'react';
 import {currentOwner,services} from '../server/auth.mjs';
 import {LIBRARY_STATUS_FILTERS,LibraryQueryError,projectPage} from '../server/library.mjs';
+import {preferences} from '../server/preferences.mjs';
+import {formatWorkspaceTime} from '../lib/time.mjs';
 
 export async function getServerSideProps({req,res,query}){
   res.setHeader('Cache-Control','private, no-store');
@@ -13,19 +15,21 @@ export async function getServerSideProps({req,res,query}){
     ...(typeof query.q==='string'&&[...query.q.trim()].length<=120?{q:query.q.trim()}:{}),
     ...(typeof query.status==='string'&&LIBRARY_STATUS_FILTERS.includes(query.status)?{status:query.status}:{})
   };
+  const store=await services();
   let initial;
-  try{initial=await projectPage(await services(),owner,safeQuery);}
-  catch(error){if(error instanceof LibraryQueryError)initial=await projectPage(await services(),owner,{});else throw error;}
-  return {props:{initial}};
+  try{initial=await projectPage(store,owner,safeQuery);}
+  catch(error){if(error instanceof LibraryQueryError)initial=await projectPage(store,owner,{});else throw error;}
+  const prefs=await preferences(store.preferences,owner);
+  return {props:{initial,timezone:prefs.timezone}};
 }
 const stages={planning:'Planning',narration:'Creating narration',animating:'Animating',finishing:'Checking export',uploading:'Uploading video'};
 const labels={draft:'Draft',queued:'Queued',ready:'Ready',expired:'Expired',failed:'Generation failed',cancelled:'Cancelled'};
 const filterOptions=[['all','All statuses'],['active','In progress'],['ready','Ready'],['draft','Drafts'],['expired','Expired'],['failed','Failed'],['cancelled','Cancelled']];
 
-export default function Library({initial}){
-  return <LibraryView key={initial.serverNow} initial={initial}/>;
+export default function Library({initial,timezone='UTC'}){
+  return <LibraryView key={initial.serverNow} initial={initial} timezone={timezone}/>;
 }
-function LibraryView({initial}){
+function LibraryView({initial,timezone='UTC'}){
   const router=useRouter();
   const [items,setItems]=useState(initial.items);
   const [page,setPage]=useState(initial.page);
@@ -36,8 +40,9 @@ function LibraryView({initial}){
   const [loading,setLoading]=useState(false);
   const [error,setError]=useState('');
   const [deletion,setDeletion]=useState(null);
+  const [lastSynced,setLastSynced]=useState(null);
   async function checkDeletion(){try{const r=await fetch(deletion.statusUrl);if(!r.ok)throw Error();setDeletion(await r.json());}catch{setError('Could not check cleanup. The request remains saved; try again.');}}
-  const deletionNotice=deletion&&<p role="status">{deletion.state==='completed'?'Project cleanup completed.':'Deletion requested. Access is removed; background cleanup is pending.'} {deletion.state!=='completed'&&<button onClick={checkDeletion}>Check cleanup status</button>}</p>;
+  const deletionNotice=deletion&&<p role="status" className="form-status">{deletion.state==='completed'?'Project cleanup completed.':'Deletion requested. Access is removed; background cleanup is pending.'} {deletion.state!=='completed'&&<button type="button" onClick={checkDeletion}>Check cleanup status</button>}</p>;
   const [refreshError,setRefreshError]=useState(false);
   useEffect(()=>{
     const deadlines=items.filter(item=>item.state==="ready").map(item=>Date.parse(item.expiresAt)).filter(time=>time>now);
@@ -57,6 +62,7 @@ function LibraryView({initial}){
       }));
       if(cancelled.value)return;
       setRefreshError(false);
+      setLastSynced(new Date().toISOString());
       setItems(list=>list.map(item=>{
         const job=updates.find(update=>update.jobId===item.jobId);
         if(!job)return item;
@@ -130,10 +136,11 @@ function LibraryView({initial}){
   </form>;
 
   if(items.length||hasFilter)return <>{deletionNotice}
-    <div className="library-heading"><h1 id="library-title" tabIndex={-1}>My videos</h1><Link href="/storyboards">Saved storyboards</Link><Link href="/deletions">Deletion status</Link><Link className="action" href="/create?new=1">Create a video</Link></div>
+    <div className="subpage-nav"><Link href="/storyboards">Saved storyboards</Link><Link href="/deletions">Deletion status</Link></div>
+    <div className="library-heading"><h1 id="library-title" tabIndex={-1}>My videos</h1><Link className="action" href="/create?new=1">Create a video</Link></div>
     {filtersBar}
-    {(activeIds||refreshError)&&<div className="polling-controls"><button type="button" onClick={()=>refreshActive()}>Refresh status</button>{refreshError&&<span role="status">Could not refresh progress automatically.</span>}</div>}
-    {error&&<p role="alert">{error}</p>}
+    {(activeIds||refreshError)&&<div className="polling-controls"><button type="button" onClick={()=>refreshActive()}>Refresh status</button>{lastSynced&&!refreshError&&<span className="sync-status">Checked {formatWorkspaceTime(lastSynced,timezone)}</span>}{refreshError&&<span role="status">Could not refresh progress automatically.</span>}</div>}
+    {error&&<p role="alert" className="form-alert">{error}</p>}
     {items.length?<>
       <p>Videos are available for two hours after they are ready. Download before they expire.</p>
       <ul className="project-list compact-library">{items.map(item=>{
@@ -145,16 +152,16 @@ function LibraryView({initial}){
         const timestamp=item.expiresAt || item.createdAt;
         return <li key={item.id} data-state={state}>
           <small className="state-chip">{status}</small>
-          <h2><Link href={href}>{title.slice(0,72).join('')}{title.length>72?'…':''}</Link></h2>
-          <p>{timestamp?<>{item.expiresAt?(state==='expired'?'Expired':'Available until'):'Created'} <time dateTime={timestamp}>{timestamp.slice(0,16).replace('T',' ')} UTC</time></>:'Saved draft'}</p>
-          <LifecycleDelete project={item} onDeleted={receipt=>{setDeletion(receipt);setItems(rows=>rows.filter(row=>row.id!==item.id));document.getElementById('library-title')?.focus();}}/>
+          <h2><Link href={href}><span>{title.slice(0,72).join('')}{title.length>72?'…':''}</span></Link></h2>
+          <p>{timestamp?<>{item.expiresAt?(state==='expired'?'Expired':'Available until'):'Created'} <time dateTime={timestamp}>{formatWorkspaceTime(timestamp,timezone)}</time></>:'Saved draft'}</p>
+          <div className="compact-card-actions"><LifecycleDelete project={item} onDeleted={receipt=>{setDeletion(receipt);setItems(rows=>rows.filter(row=>row.id!==item.id));document.getElementById('library-title')?.focus();}}/></div>
         </li>;
       })}</ul>
-      {page.hasMore&&<button className="action" onClick={loadMore} disabled={loading}>{loading?'Loading…':'Load more'}</button>}
+      {page.hasMore&&<button type="button" className="action" onClick={loadMore} disabled={loading}>{loading?'Loading…':'Load more'}</button>}
     </>:!error&&<section className="publication-result"><h2>No matching projects</h2><p>No saved drafts or videos match your current search or status filter.</p><button type="button" onClick={()=>{setQ('');setStatusFilter('all');applyFilters('','all');}}>Clear filters</button></section>}
   </>;
-  return <>{deletionNotice}{error&&<p role="alert">{error}</p>}<h1 id="library-title" tabIndex={-1}>My videos</h1><Link href="/storyboards">Saved storyboards</Link><Link href="/deletions">Deletion status</Link><div className="library-grid"><section className="empty">
+  return <>{deletionNotice}{error&&<p role="alert" className="form-alert">{error}</p>}<div className="subpage-nav"><Link href="/storyboards">Saved storyboards</Link><Link href="/deletions">Deletion status</Link></div><h1 id="library-title" tabIndex={-1}>My videos</h1><div className="library-grid"><section className="empty">
     <img src="/empty-project.svg" width="48" height="48" alt=""/>
     <h2>Your first explanation starts with an idea.</h2><p>Start with a topic. Your finished videos will appear here.</p>
-    <Link className="action" href="/create?new=1">Create your first explainer</Link></section><aside className="studio-note"><h2>Canvas preview</h2><div className="empty-frames" aria-hidden="true"><i/><i/></div><h2>Video availability</h2><p>Your videos are available for two hours after they are ready. Download a copy to keep it.</p><Link href="/preview">View the workspace example →</Link></aside></div></>;
+    <Link className="action" href="/create?new=1">Create your first explainer</Link></section><aside className="studio-note"><h2>Interactive sample workspace</h2><p>See how an idea turns into a five-scene vertical storyboard with silent diagram previews before generating your first video.</p><Link href="/preview">Explore sample workspace →</Link><h2>Video availability</h2><p>Your videos are available for two hours after they are ready. Download a copy to keep it.</p></aside></div></>;
 }

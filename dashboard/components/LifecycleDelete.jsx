@@ -26,14 +26,14 @@ export default function LifecycleDelete({project,onDeleted}){
   finally{running.current=false;setBusy(false);}
  }
  return <div className="draft-deletion">
-  <button type="button" aria-label={account?label:`Delete project: ${project.topic?.split('\n')[0]||'Saved project'}`} onClick={()=>{setError('');setReauth(false);dialog.current.showModal();}}>{label}</button>
+  <button type="button" className="btn-danger" aria-label={account?label:`Delete project: ${project.topic?.split('\n')[0]||'Saved project'}`} onClick={()=>{setError('');setReauth(false);dialog.current.showModal();}}>{label}</button>
   <dialog ref={dialog} aria-labelledby={titleId} aria-describedby={titleId+'-help'} onCancel={event=>{if(running.current||done)event.preventDefault();}}>
    <h2 id={titleId}>{done?'Account deletion requested':label+'?'}</h2>
    <p id={titleId+'-help'}>{done?'Your access has been revoked. Cleanup continues in the background, including retries if storage is unavailable.':account?'This permanently removes your account, saved ideas, storyboards and files. You must have signed in within the last five minutes.':'This permanently removes this idea, its storyboards and all video versions. Access ends immediately; file cleanup continues in the background.'}</p>
    <p>Queued work and scheduled posts will be cancelled. Running work must stop before files are removed. Posts already sent to Instagram may still appear there; deleting here does not delete them from Instagram.</p>
-   {error&&<p role="alert">{error}</p>}
+   {error&&<p role="alert" className="form-alert">{error}</p>}
    {reauth&&<p><Link href="/sign-in">Sign in again</Link></p>}
-   {done?<Link className="action" href="/">Return to homepage</Link>:<div className="composer-actions"><button type="button" autoFocus disabled={busy} onClick={()=>dialog.current.close()}>Keep {account?'account':'project'}</button><button type="button" disabled={busy||reauth} onClick={remove}>{busy?'Requesting deletion…':label+' permanently'}</button></div>}
+   {done?<Link className="action" href="/">Return to homepage</Link>:<div className="composer-actions"><button type="button" autoFocus disabled={busy} onClick={()=>dialog.current.close()}>Keep {account?'account':'project'}</button><button type="button" className="btn-danger-solid" disabled={busy||reauth} onClick={remove}>{busy?'Requesting deletion…':label+' permanently'}</button></div>}
   </dialog>
  </div>;
 }
