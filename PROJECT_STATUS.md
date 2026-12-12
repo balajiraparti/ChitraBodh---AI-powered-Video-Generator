@@ -2,6 +2,13 @@
 
 Updated 12 December 2026. Use this file to choose the next feature and record what ships. The first dashboard milestone ends when a newly registered creator can sign in, enter a topic, and download their narrated vertical video without using a terminal.
 
+## 12 December UI/UX audit and remediation plan
+
+- Completed a `/ui-ux-pro-max` codebase review across `dashboard/pages/`, `dashboard/components/`, and `dashboard/pages/*.css`, and documented 13 verified findings (`3` Critical, `4` Critical / High, `3` High, `3` Medium) with exact locations, rule IDs, acceptance criteria, and a 3-slice roadmap in [UI-UX-Audit-and-Remediation-Plan.md](docs/UI-UX-Audit-and-Remediation-Plan.md).
+- Preserved historical documentation and noted the [tests/usability-improvements.test.tsx](tests/usability-improvements.test.tsx) dependency around `StitchIllustration.jsx` for Slice 3.
+- Checks: static source and stylesheet audit plus `/ui-ux-pro-max` database queries (docs-only checkpoint; no application code modified).
+- Remaining: execute Slices 1–3 from [UI-UX-Audit-and-Remediation-Plan.md](docs/UI-UX-Audit-and-Remediation-Plan.md) in the next build, then run `npm run typecheck`, `npm test`, `npm run dashboard:build`, `node tests/landing-video.browser.mjs`, and mobile/desktop Chrome + keyboard verification.
+
 ## 12 December Video.js scene-segmented landing preview
 
 - Upgraded the landing showcase ([LandingVideo.jsx](dashboard/components/LandingVideo.jsx) and [landing.css](dashboard/pages/landing.css)) from a 4-second hover teaser + stock browser `<video controls>` to a custom Daylight theme built on **Video.js v10 (`@videojs/react` `10.9.0`)**. Added an in-memory client `chaptersTrack` (`useCreateTextTrack`) dividing `/media/water-cycle.mp4` (`69.675s`) at its verified scene transitions (`0.00s`, `16.13s`, `29.37s`, `42.63s`, `55.33s`) into five proportional `TimeSlider.Chapters` segments with clamped hover tooltips (`TimeSlider.Preview` + `TimeSlider.ChapterTitle`) and a 5-beat clickable chapter strip (`01 Overview` through `05 Collection`) in `figcaption`.
