@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 
-export default function IdeaAssistant({draftId,topic,disabled,onChoose,open,setOpen}){
+export default function IdeaAssistant({draftId,topic,audience='',notes='',disabled,onChoose,open,setOpen}){
   const [message,setMessage]=useState('');
   const [result,setResult]=useState(null),[notice,setNotice]=useState(''),[pending,setPending]=useState(false);
   useEffect(()=>{if(open)document.getElementById('idea-focus')?.focus();},[open]);
@@ -9,10 +9,11 @@ export default function IdeaAssistant({draftId,topic,disabled,onChoose,open,setO
   function close(){setOpen(false);document.getElementById('idea-trigger')?.focus();}
   async function ask(){
     if(disabled||inFlight.current)return;
+    if([...audience].length>240||[...notes].length>2000){setNotice('Shorten the audience to 240 characters and additional notes to 2,000 characters before asking for ideas.');return;}
     const prompt=message.trim()||topic.trim()||'Suggest three visual topics for a beginner-friendly educational explainer.';
     if([...prompt].length>1000){setNotice('Describe your focus in 1,000 characters or fewer.');return;}
     conversation.current??=crypto.randomUUID();
-    const body=JSON.stringify({...(draftId?{draftId}:{conversationId:conversation.current}),message:prompt});
+    const body=JSON.stringify({...(draftId?{draftId}:{conversationId:conversation.current}),message:prompt,audience,notes});
     if(intent.current?.body!==body)intent.current={body,key:crypto.randomUUID()};
     inFlight.current=true;setPending(true);setNotice('');
     try{

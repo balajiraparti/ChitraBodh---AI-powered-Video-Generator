@@ -1,3 +1,4 @@
+import {projectBrief} from './project-brief.mjs';
 import {touchOwner} from './lifecycle-guard.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import {z} from 'zod';
@@ -53,7 +54,7 @@ export async function submitRevision(store,ownerId,projectId,key,body){
       const job={_id:randomUUID(),kind:'revision',ownerId,projectId,versionId,key,signature,sourceVersionId:source._id,active:true,state:'queued',createdAt:now};
       const latest=await store.versions.findOne({projectId,ownerId},{session,sort:{number:-1}});
       await store.jobs.insertOne(job,{session});
-      await store.versions.insertOne({_id:versionId,ownerId,projectId,sourceVersionId:source._id,number:latest.number+1,topic:source.topic,settingsSnapshot:{voiceCatalogId,captions:args.captions??source.settingsSnapshot.captions},state:'pending',createdAt:now},{session});
+      await store.versions.insertOne({_id:versionId,ownerId,projectId,sourceVersionId:source._id,number:latest.number+1,topic:source.topic,...projectBrief(source),settingsSnapshot:{voiceCatalogId,captions:args.captions??source.settingsSnapshot.captions},state:'pending',createdAt:now},{session});
       await store.revisionInputs.insertOne({_id:versionId,ownerId,instruction:args.instruction,expiresAt:project.expiresAt},{session});
       await store.projects.updateOne({_id:projectId,ownerId},{$set:{activeJobId:job._id,updatedAt:now},$inc:{revision:1}},{session});
       return accepted(job);

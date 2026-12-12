@@ -1,3 +1,4 @@
+import {projectBrief,validBrief} from './project-brief.mjs';
 import {createHash} from 'node:crypto';
 
 import {defaultVoice,narratorChoices} from './narrators.mjs';
@@ -6,7 +7,7 @@ const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 export function validTopic(topic) {
   return typeof topic === 'string' && topic.trim().length > 0 && [...topic].length <= 2000;
 }
-const view = row => ({id:row._id,topic:row.topic,revision:row.revision,voiceCatalogId:row.voiceCatalogId ?? defaultVoice,captions:row.captions ?? true});
+const view = row => ({id:row._id,...projectBrief(row),topic:row.topic,revision:row.revision,voiceCatalogId:row.voiceCatalogId ?? defaultVoice,captions:row.captions ?? true});
 export async function readDraft(projects,ownerId,id) {
   const filter={ownerId,status:'draft'};
   if(id !== undefined) filter._id=id;
@@ -14,9 +15,10 @@ export async function readDraft(projects,ownerId,id) {
   return row ? view(row) : null;
 }
 export async function saveDraft(projects,ownerId,id,body,key,defaults={}) {
-  if(!validTopic(body?.topic))return {status:400};
+  if(!validTopic(body?.topic)||!validBrief(body))return {status:400};
   const topic=body.topic.trim();
   const choices={};
+  for(const key of ['title','audience','notes'])if(body[key]!==undefined)choices[key]=body[key].trim();
   if(body.voiceCatalogId !== undefined) {
     if(!narratorChoices().some(v=>v.id===body.voiceCatalogId && v.available))return {status:422};
     choices.voiceCatalogId=body.voiceCatalogId;
@@ -31,7 +33,7 @@ export async function saveDraft(projects,ownerId,id,body,key,defaults={}) {
     const now=new Date();
     const settings={voiceCatalogId:defaults.voiceCatalogId??defaultVoice,captions:defaults.captions??true,...choices};
     // Preserve topic-only retry keys issued by older clients.
-    const fingerprint=Object.keys(choices).length ? JSON.stringify([topic,settings.voiceCatalogId,settings.captions]) : topic;
+    const fingerprint=Object.keys(choices).length ? JSON.stringify([topic,settings.voiceCatalogId,settings.captions,...(Object.keys(choices).some(k=>['title','audience','notes'].includes(k))?[projectBrief(settings)]:[])]) : topic;
     const draft={_id,ownerId,topic,...settings,initialDigest:createHash('sha256').update(fingerprint).digest('hex'),status:'draft',revision:1,createdAt:now,updatedAt:now};
     const existing=await projects.findOne({_id,ownerId});
     if(existing)return existing.status==='draft'&&existing.initialDigest===draft.initialDigest?{status:200,data:view(existing)}:{status:409};

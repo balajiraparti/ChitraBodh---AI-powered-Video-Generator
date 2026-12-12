@@ -1,3 +1,4 @@
+import {projectBrief} from './project-brief.mjs';
 import {touchOwner} from './lifecycle-guard.mjs';
 import {batchWorkerAvailable} from './worker-availability.mjs';
 import {randomUUID,createHash} from 'node:crypto';
@@ -12,8 +13,8 @@ const TWO_HOURS=7200000;
 export const STORYBOARD_RETENTION_MS=7*86400000;
 const fail=(status,error)=>({status,error});
 const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
-export const topicFingerprint=topic=>hash(topic.normalize('NFKC').trim().replace(/\s+/gu,' ').toLowerCase());
-export const matchesDraft=(head,project)=>head.topic===project.topic&&head.settings?.voiceCatalogId===project.voiceCatalogId&&head.settings?.captions===project.captions;
+export const topicFingerprint=(topic,brief={})=>{const normalized=topic.normalize('NFKC').trim().replace(/\s+/gu,' ').toLowerCase();return hash(brief.audience||brief.notes?[normalized,brief.audience??'',brief.notes??'']:normalized);};
+export const matchesDraft=(head,project)=>head.topic===project.topic&&(head.audience??'')===(project.audience??'')&&(head.notes??'')===(project.notes??'')&&head.settings?.voiceCatalogId===project.voiceCatalogId&&head.settings?.captions===project.captions;
 const revision=z.number().int().positive();
 const editSchema=z.object({expectedRevision:revision,scope:z.enum(['scene','storyboard']),sceneId:z.string().max(40).optional(),feedback:z.string().trim().min(1).refine(s=>[...s].length<=1000).optional(),narration:z.string().min(20).max(1300).optional()}).strict().refine(v=>(v.feedback!==undefined)!==(v.narration!==undefined)).refine(v=>v.scope==='scene'?!!v.sceneId:!v.sceneId&&!v.narration);
 export const storyboardSchemas={start:z.object({expectedProjectRevision:revision}).strict(),edit:editSchema,apply:z.object({expectedRevision:revision,operationId:z.uuid()}).strict(),discard:z.object({expectedRevision:revision,operationId:z.uuid()}).strict(),cancel:z.object({operationId:z.uuid()}).strict(),generate:z.object({expectedRevision:revision,planHash:z.string().length(64),confirmed:z.literal(true)}).strict()};
@@ -72,13 +73,13 @@ export async function storyboardCommand(store,ownerId,id,action,key,body){
    await store.db.collection('storyboardAdmissions').updateOne({_id:ownerId},{$inc:{sequence:1}},opts);
    const busy=await store.storyboardOperations.findOne({ownerId,boardId:id,active:true},opts);
    if(busy)return {status:409,error:'STORYBOARD_BUSY',data:{storyboardId:busy.boardId}};
-   const topicHash=topicFingerprint(project.topic);
+   const topicHash=topicFingerprint(project.topic,project);
    if(action==='start'){
     const activePlans=await store.storyboardOperations.find({ownerId,active:true},opts).toArray();
     const legacyPlans=await store.storyboardHeads.find({ownerId,topicHash:{$exists:false},plan:{$ne:null},expiresAt:{$gt:now}},opts).toArray();
-    const duplicate=activePlans.find(row=>topicFingerprint(row.topic)===topicHash)
+    const duplicate=activePlans.find(row=>topicFingerprint(row.topic,row)===topicHash)
      ||await store.storyboardHeads.findOne({ownerId,topicHash,plan:{$ne:null},expiresAt:{$gt:now}},opts)
-     ||legacyPlans.find(row=>typeof row.topic==='string'&&topicFingerprint(row.topic)===topicHash);
+     ||legacyPlans.find(row=>typeof row.topic==='string'&&topicFingerprint(row.topic,row)===topicHash);
     if(duplicate)return {status:409,error:'IDEA_ALREADY_SUBMITTED',data:{storyboardId:duplicate.boardId||duplicate._id}};
    }
    if(await store.storyboardOperations.countDocuments({ownerId,active:true},opts)>=15)return fail(409,'STORYBOARD_QUEUE_FULL');
@@ -86,9 +87,9 @@ export async function storyboardCommand(store,ownerId,id,action,key,body){
    if(!worker&&!await batchWorkerAvailable(store,'storyboard',now,opts))return fail(503,'STORYBOARD_WORKER_UNAVAILABLE');
    if(args.sceneId&&!head.plan.scenes.some(s=>s.id===args.sceneId))return fail(422,'SCENE_NOT_FOUND');
    const opId=randomUUID(),baseRevision=(head?.revision||0),expiresAt=action==='start'?(head?.plan&&head.expiresAt>now?head.expiresAt:new Date(+now+STORYBOARD_RETENTION_MS)):head.expiresAt;
-   const op={_id:opId,ownerId,projectId:id,boardId:id,baseRevision,projectRevision:project.revision,action,args,boardExpiresAt:head?.plan&&head.expiresAt>now?head.expiresAt:null,sourcePlan:action==='edit'?head.plan:null,topicHash,topic:project.topic,expiresAt:new Date(+now+TWO_HOURS),state:'queued',active:true,fence:0,attempts:0,createdAt:now,deadline:new Date(+now+TWO_HOURS),leaseUntil:new Date(0)};
+   const op={_id:opId,ownerId,projectId:id,boardId:id,baseRevision,projectRevision:project.revision,action,args,boardExpiresAt:head?.plan&&head.expiresAt>now?head.expiresAt:null,sourcePlan:action==='edit'?head.plan:null,topicHash,...projectBrief(project),topic:project.topic,expiresAt:new Date(+now+TWO_HOURS),state:'queued',active:true,fence:0,attempts:0,createdAt:now,deadline:new Date(+now+TWO_HOURS),leaseUntil:new Date(0)};
    await store.storyboardOperations.insertOne(op,opts);
-   if(action==='start')await store.storyboardHeads.updateOne({_id:id},{$set:{ownerId,projectId:id,projectRevision:project.revision,revision:baseRevision,topicHash,topic:project.topic,settings:{voiceCatalogId:project.voiceCatalogId,captions:project.captions},state:'planning',plan:null,planHash:null,operationId:opId,pendingCandidateId:null,expiresAt}}, {...opts,upsert:true});
+   if(action==='start')await store.storyboardHeads.updateOne({_id:id},{$set:{ownerId,projectId:id,projectRevision:project.revision,revision:baseRevision,topicHash,...projectBrief(project),topic:project.topic,settings:{voiceCatalogId:project.voiceCatalogId,captions:project.captions},state:'planning',plan:null,planHash:null,operationId:opId,pendingCandidateId:null,expiresAt}}, {...opts,upsert:true});
    else await store.storyboardHeads.updateOne({_id:id,revision:baseRevision},{$set:{operationId:opId}},opts);
    result={status:202,data:{storyboardId:id,operationId:opId}};
   }else if(action==='cancel'){
@@ -102,7 +103,7 @@ export async function storyboardCommand(store,ownerId,id,action,key,body){
    const fields={pendingCandidateId:null};
    if(action==='apply'){
     fields.plan=checkedStoryboard(candidate.plan);fields.planHash=storyboardHash(fields.plan,head.settings);fields.revision=head.revision+1;
-    await store.storyboardSnapshots.insertOne({_id:randomUUID(),ownerId,boardId:id,revision:fields.revision,plan:fields.plan,topic:head.topic,settings:head.settings,createdAt:now,expiresAt:head.expiresAt},opts);
+    await store.storyboardSnapshots.insertOne({_id:randomUUID(),ownerId,boardId:id,revision:fields.revision,plan:fields.plan,...projectBrief(head),topic:head.topic,settings:head.settings,createdAt:now,expiresAt:head.expiresAt},opts);
    }
    await store.storyboardHeads.updateOne({_id:id,revision:head.revision},{$set:fields},opts);
    await store.storyboardOperations.updateOne({_id:candidate._id},{$set:{candidateState:action==='apply'?'applied':'discarded'},$unset:{plan:''}},opts);
@@ -118,7 +119,7 @@ export async function storyboardCommand(store,ownerId,id,action,key,body){
    const job={_id:randomUUID(),ownerId,projectId:id,versionId:randomUUID(),key,signature,planHash:head.planHash,storyboardRevision:head.revision,kind:'storyboard',active:true,state:'queued',createdAt:now};
    await store.approvedStoryboards.insertOne({_id:job.versionId,ownerId,jobId:job._id,plan,settings:head.settings,planHash:head.planHash,sourceRevision:head.revision,schemaVersion:1},opts);
    await store.jobs.insertOne(job,opts);
-   await store.versions.insertOne({_id:job.versionId,ownerId,projectId:id,number:1,topic:head.topic,settingsSnapshot:head.settings,state:'pending',createdAt:now},opts);
+   await store.versions.insertOne({_id:job.versionId,ownerId,projectId:id,number:1,topic:head.topic,...projectBrief(project),settingsSnapshot:head.settings,state:'pending',createdAt:now},opts);
    await store.projects.updateOne({_id:id,revision:head.projectRevision},{$set:{status:'generating',activeJobId:job._id,updatedAt:now},$inc:{revision:1}},opts);
    result={status:202,data:receipt(job)};
   }
@@ -182,7 +183,7 @@ async function settle(store,op,plan,error){
   const fields={state:head.plan?'editable':plan?'editable':'failed'};
   if(plan&&op.action==='start'){
    Object.assign(fields,{plan,planHash:storyboardHash(plan,head.settings),revision:head.revision+1,expiresAt});
-   await store.storyboardSnapshots.insertOne({_id:randomUUID(),ownerId:op.ownerId,boardId:head._id,revision:fields.revision,plan,topic:head.topic,settings:head.settings,createdAt:now,expiresAt},opts);
+   await store.storyboardSnapshots.insertOne({_id:randomUUID(),ownerId:op.ownerId,boardId:head._id,revision:fields.revision,plan,...projectBrief(head),topic:head.topic,settings:head.settings,createdAt:now,expiresAt},opts);
   }else if(plan)fields.pendingCandidateId=op._id;
   await store.storyboardHeads.updateOne({_id:head._id,operationId:op._id},{$set:fields},opts);
  }));

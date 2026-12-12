@@ -1,3 +1,4 @@
+import {projectBrief} from './project-brief.mjs';
 import {touchOwner} from './lifecycle-guard.mjs';
 import {randomUUID} from 'node:crypto';
 import {z} from 'zod';
@@ -51,7 +52,7 @@ export async function submitGeneration(store,ownerId,key,body) {
       const fields={topic,voiceCatalogId,captions,status:'generating',activeJobId:job._id,updatedAt:now};
       if(draft)await projects.updateOne({_id:projectId,ownerId,revision:draft.revision},{$set:fields,$inc:{revision:1}},{session});
       else await projects.insertOne({_id:projectId,ownerId,...fields,revision:1,createdAt:now},{session});
-      await versions.insertOne({_id:job.versionId,projectId,ownerId,number:1,topic,settingsSnapshot:{voiceCatalogId,captions},state:'pending',createdAt:now},{session});
+      await versions.insertOne({_id:job.versionId,projectId,ownerId,number:1,topic,...projectBrief(draft),settingsSnapshot:{voiceCatalogId,captions},state:'pending',createdAt:now},{session});
       return {status:202,data:receipt(job)};
     },{writeConcern:{w:'majority'}}));
   }catch(error){

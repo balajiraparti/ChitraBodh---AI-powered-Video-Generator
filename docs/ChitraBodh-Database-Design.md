@@ -365,3 +365,12 @@ External object deletion is retryable outside MongoDB transactions. Keep registr
 Legacy brainstorm payloads created before ownerId/scope were recorded cannot all be attributed; draft-associated histories are removed where identifiable, remaining ownerless conversations age out under their existing 24-hour TTL. New payloads support direct erasure. This is an explicit migration limitation, not a claim of immediate backup/provider erasure. Rollout must replace all old web/worker processes before accepting account deletion because old admissions do not write accountGuards.
 
 F18 account cleanup also scans all remaining owner-linked artifacts after project cleanup, so missing project registries do not strand private files. Active owner jobs block finalization; failed orphan-object removal retains its registry and retries. Other owners are excluded from every sweep.
+
+
+## 12 December 2026 — Project brief and publication library
+
+Add optional strings `title`, `audience`, `notes` to projects and immutable generation versions. Store the same brief on storyboard operations, heads and snapshots, preserving it when copying a storyboard or creating a revised version. Legacy records read as empty fields; no destructive migration or backfill is required. Application limits are 120/240/2,000 Unicode code points; all writes retain owner scoping and optimistic revision checks.
+
+Storyboard duplicate identity includes normalized topic plus audience and notes when present; blank legacy briefs keep the previous topic hash. Display title is excluded. Freshness checks include audience/notes, preventing a previously approved scene plan from silently being reused for a different brief. Generation uses its version snapshot, not a later mutable project.
+
+Add publication lookup index `{projectId:1, ownerId:1, state:1, createdAt:-1, _id:-1}`. Library aggregation joins publishJobs by project ID with an explicit owner filter, searches title/topic, and filters publication states before applying the page limit. Existing project owner/creation index and signed cursor strategy remain. Publication status is independent of artifact expiry; no retention deadlines change.

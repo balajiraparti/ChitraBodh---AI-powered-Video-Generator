@@ -12,7 +12,7 @@ import './accessibility.css';
 import './landing.css';
 
 const destinations = [
-  ['/dashboard', 'My videos', 'Videos', 'video_library'],
+  ['/dashboard', 'My projects', 'Projects', 'video_library'],
   ['/create', 'Create video', 'Create', 'edit_note'],
   ['/storyboards', 'Storyboards', 'Boards', 'schema'],
   ['/scheduled', 'Scheduled posts', 'Schedule', 'calendar'],

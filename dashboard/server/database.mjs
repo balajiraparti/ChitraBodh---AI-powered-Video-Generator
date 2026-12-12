@@ -23,6 +23,7 @@ async function connect(){
       store.publishJobs.createIndex({ownerId:1,key:1},{unique:true}),
       store.publishJobs.createIndex({ownerId:1,artifactId:1,accountIdSnapshot:1},{unique:true,partialFilterExpression:{duplicateBlocked:true}}),
       store.publishJobs.createIndex({ownerId:1,mode:1,createdAt:-1,_id:-1}),
+      store.publishJobs.createIndex({projectId:1,ownerId:1,state:1,createdAt:-1,_id:-1}),
       store.publishJobs.createIndex({state:1,nextRunAt:1,leaseUntil:1}),
       store.publishJobs.createIndex({ownerId:1,artifactId:1,createdAt:-1,_id:-1}),
       store.publishPayloads.createIndex({expiresAt:1},{expireAfterSeconds:0}),

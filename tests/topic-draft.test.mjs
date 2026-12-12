@@ -25,7 +25,7 @@ test('draft ownership, retries and stale writes with an isolated collection',asy
   const first=await saveDraft(projects,'alice',undefined,idea,key);
   const id=first.data.id;
   assert.equal(first.status,201);
-  assert.deepEqual(await readDraft(projects,'alice',id),{id,topic:'Explain gravity',revision:1,voiceCatalogId:'adam',captions:true});
+  assert.deepEqual(await readDraft(projects,'alice',id),{id,title:'',audience:'',notes:'',topic:'Explain gravity',revision:1,voiceCatalogId:'adam',captions:true});
   assert.equal((await saveDraft(projects,'alice',undefined,idea,key)).data.id,id);
   assert.equal(rows.size,1);
   assert.equal((await saveDraft(projects,'alice',undefined,{...idea,captions:false},key)).status,409);

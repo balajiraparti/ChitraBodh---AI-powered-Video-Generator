@@ -61,7 +61,7 @@ test('library search and status filters validate inputs, scope by owner and bind
   assert.deepEqual(page.filter,{q:'c++ (test)?',status:'ready'});
   assert.equal(page.page.hasMore,true);
   assert.equal(pipelines[0][0].$match.ownerId,'u1');
-  assert.equal(pipelines[0][0].$match.topic.$regex,'c\\+\\+ \\(test\\)\\?');
+  assert.equal(pipelines[0][0].$match.$and[0].$or[1].topic.$regex,'c\\+\\+ \\(test\\)\\?');
   assert.ok(pipelines[0].some((s:any)=>s.$match?._computedState==='ready'));
 
   await assert.rejects(projectPage(store,'u1',{q:'different',status:'ready',cursor:page.page.nextCursor},now,'secret-key'),{message:'INVALID_CURSOR'});

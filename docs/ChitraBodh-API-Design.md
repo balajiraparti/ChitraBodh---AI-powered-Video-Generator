@@ -315,3 +315,14 @@ Queued generation/planning and scheduled publication are cancelled. Running gene
 ## Accessibility media tracks and transcripts — 5 December 2026
 
 `GET/HEAD /api/v1/media-tracks/{id}?kind=captions|descriptions|transcript&download=1` serves owner-only, `private, no-store` WebVTT caption tracks (`text/vtt`), synchronized visual scene description tracks (`text/vtt`), and plain-text transcripts (`text/plain`) derived from the artifact's retained `render.json` (or its unexpired ready sibling for caption variants). Access follows the exact same ownership, project-deletion (`404`) and two-hour expiry (`410`) enforcement as `/api/v1/media/{id}`.
+
+
+## 12 December 2026 — Project brief contract
+
+`POST /api/projects` and `PATCH /api/projects/{id}` accept optional strings `title` (120 Unicode code points), `audience` (240) and `notes` (2,000), alongside the existing topic, narrator and caption fields. Values trim on save. Omitted PATCH fields preserve stored values; empty strings explicitly clear them. Invalid types/lengths return 400. Existing owner scoping, expectedRevision checks (409), and request-key replay protection remain. The create-key digest includes supplied brief fields; changing them under one key returns 409. Draft reads return empty strings for legacy missing fields.
+
+`POST /api/v1/ideas/brainstorm` additionally accepts `audience` and `notes` with the same limits, included in the idempotency digest and inference message. Rate limits and global budgets remain unchanged. No additional provider calls are introduced.
+
+`GET /api/projects?q=...&status=...` searches title OR topic (literal escaped search), and adds `scheduled` and `published` filters. Returned items add `title` and `publications` summaries (`id`, `state`, nullable ISO `dueAt` and `publishedAt`). Scheduled/Published match any owner-scoped publication with that state. Render `state` remains separate. Filtering precedes pagination; cursor signatures still bind owner, search and status. Scheduled/published records can overlap ready/expired results. The OpenAPI source is `docs/api/chitrabodh.openapi.json`.
+
+Regression coverage: `tests/project-brief.test.mjs`, `tests/topic-draft.test.mjs`, `tests/library.test.mjs`, `tests/ideas.test.mjs` and `tests/create-navigation.test.mjs`. Atlas tests are opt-in and clean up isolated records; no live provider inference is required.

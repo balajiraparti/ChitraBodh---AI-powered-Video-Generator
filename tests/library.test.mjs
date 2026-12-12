@@ -27,8 +27,20 @@ test('Atlas library pagination, ownership and generation states',{skip:process.e
     assert.deepEqual(second.items.map(item=>item.state),['running','draft']);
     assert.equal(second.page.hasMore,false);
     assert.equal((await projectPage(store,other,{},at,secret)).items.length,0);
+    await store.projects.updateOne({_id:ids[0]},{$set:{title:'My named project'}});
+    assert.deepEqual((await projectPage(store,ownerId,{q:'named'},at,secret)).items.map(p=>p.id),[ids[0]]);
+    await store.publishJobs.insertMany([
+      {_id:randomUUID(),ownerId,key:randomUUID(),projectId:ids[0],state:'scheduled',dueAt:at,createdAt:at},
+      {_id:randomUUID(),ownerId,key:randomUUID(),projectId:ids[3],state:'published',publishedAt:at,createdAt:at},
+      {_id:randomUUID(),ownerId:other,key:randomUUID(),projectId:ids[1],state:'published',createdAt:at}
+    ]);
+    assert.deepEqual((await projectPage(store,ownerId,{status:'scheduled'},at,secret)).items.map(p=>p.id),[ids[0]]);
+    const posted=await projectPage(store,ownerId,{status:'published'},at,secret);
+    assert.deepEqual(posted.items.map(p=>p.id),[ids[3]]);
+    assert.equal(posted.items[0].state,'expired','publication survives private video expiry');
+    assert.equal(posted.items[0].publications[0].publishedAt,at.toISOString());
   }finally{
-    try{for(const collection of ['artifacts','jobs','projects'])await store[collection].deleteMany({ownerId});}
-    finally{await store.client.close();}
+    try{for(const collection of ['artifacts','jobs','projects','publishJobs'])await store[collection].deleteMany({ownerId});}
+    finally{await store.publishJobs.deleteMany({ownerId:other});await store.client.close();}
   }
 });

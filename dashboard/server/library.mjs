@@ -2,7 +2,7 @@ import {createHmac,timingSafeEqual} from 'node:crypto';
 import {canReadMedia} from './media.mjs';
 
 export class LibraryQueryError extends Error {}
-export const LIBRARY_STATUS_FILTERS=['all','draft','active','ready','expired','failed','cancelled'];
+export const LIBRARY_STATUS_FILTERS=['all','draft','active','ready','scheduled','published','expired','failed','cancelled'];
 
 function sign(value,secret){
   return createHmac('sha256',secret).update(value).digest('base64url');
@@ -46,7 +46,7 @@ export async function projectPage(store,ownerId,query={},now=new Date(),secret=p
   if(status==='ready'||status==='expired')match.status='ready';
   else if(status==='draft')match.status='draft';
   else if(status==='failed'||status==='cancelled')match.status={$in:['draft','ready']};
-  if(q)match.topic={$regex:q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),$options:'i'};
+  if(q){const search={$regex:q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),$options:'i'};match.$and=[{$or:[{title:search},{topic:search}]}];}
   if(cursor)match.$or=[{createdAt:{$lt:new Date(cursor.time)}},{createdAt:new Date(cursor.time),_id:{$lt:cursor.id}}];
   const lookups=[
     {$lookup:{from:'jobs',localField:'_id',foreignField:'projectId',pipeline:[
@@ -57,10 +57,13 @@ export async function projectPage(store,ownerId,query={},now=new Date(),secret=p
     ],as:'jobs'}},
     {$lookup:{from:'artifacts',localField:'jobs.artifactId',foreignField:'_id',pipeline:[
       {$match:{ownerId}},{$project:{state:1,expiresAt:1,ownerId:1}}
-    ],as:'media'}}
+    ],as:'media'}},
+    {$lookup:{from:'publishJobs',localField:'_id',foreignField:'projectId',pipeline:[{$match:{ownerId,state:{$in:['scheduled','published']}}},{$sort:{createdAt:-1,_id:-1}},{$project:{state:1,dueAt:1,publishedAt:1}}],as:'publications'}}
   ];
   const pipeline=[{$match:match},{$sort:{createdAt:-1,_id:-1}}];
-  if(status==='all'){
+  if(['scheduled','published'].includes(status)){
+    pipeline.push(...lookups,{$match:{'publications.state':status}},{$limit:limit+1});
+  }else if(status==='all'){
     pipeline.push({$limit:limit+1},...lookups);
   }else{
     pipeline.push(
@@ -73,14 +76,14 @@ export async function projectPage(store,ownerId,query={},now=new Date(),secret=p
       {$limit:limit+1}
     );
   }
-  pipeline.push({$project:{topic:1,revision:1,createdAt:1,jobs:1,media:1}});
+  pipeline.push({$project:{title:1,topic:1,revision:1,createdAt:1,jobs:1,media:1,publications:1}});
   const rows=await store.projects.aggregate(pipeline).toArray();
   const hasMore=rows.length>limit;
   const visible=rows.slice(0,limit);
   const items=visible.map(row=>{
     const job=row.jobs[0],artifact=row.media[0];
     const state=job?.state==='succeeded'?(canReadMedia(artifact,ownerId,now)?'ready':'expired'):(job?.state ?? 'draft');
-    return {id:row._id,revision:row.revision??1,topic:row.topic,createdAt:row.createdAt.toISOString(),state,mediaUrl:state==='ready'?'/api/v1/media/'+artifact._id:null,stage:job?.stage ?? null,cancelRequested:job?.cancelRequested ?? false,
+    return {id:row._id,revision:row.revision??1,title:row.title??'',publications:(row.publications??[]).map(p=>({id:p._id,state:p.state,dueAt:p.dueAt?.toISOString()??null,publishedAt:p.publishedAt?.toISOString()??null})),topic:row.topic,createdAt:row.createdAt.toISOString(),state,mediaUrl:state==='ready'?'/api/v1/media/'+artifact._id:null,stage:job?.stage ?? null,cancelRequested:job?.cancelRequested ?? false,
       jobId:job?._id ?? null,expiresAt:artifact?.expiresAt?.toISOString() ?? null};
   });
   return {items,page:{limit,hasMore,nextCursor:hasMore?cursorFor(visible.at(-1),ownerId,until,expires,q,status,secret):null},serverNow:now.toISOString(),filter:{q,status}};

@@ -1,3 +1,4 @@
+import {planningBrief} from '../dashboard/server/project-brief.mjs';
 import {configuration} from '../src/pipeline.ts';
 import {Budget,planVideo,expandStoryboardNarration} from '../src/providers.ts';
 import {checkedStoryboard,scopeCandidate} from '../src/storyboard.ts';
@@ -11,7 +12,7 @@ export const inferStoryboard=async(op,signal,reserveCall)=>{
   let repair='';
   for(let attempt=0;attempt<4;attempt++){
    try{
-    const plan=await planVideo(op.topic,settings,budget,'Create a complete storyboard for review, with explanatory motion in every scene. Target 60–90 seconds, accepting 40–90 seconds. For edits, return the complete plan, preserve all unrequested content and scene IDs, and preserve exactNarration verbatim while repairing animation cue phrases. '+context+'\n'+repair,signal);
+    const plan=await planVideo(op.topic,settings,budget,'Create a complete storyboard for review, with explanatory motion in every scene. Target 60–90 seconds, accepting 40–90 seconds. For edits, return the complete plan, preserve all unrequested content and scene IDs, and preserve exactNarration verbatim while repairing animation cue phrases. '+planningBrief(op)+context+'\n'+repair,signal);
     return op.action==='edit'?scopeCandidate(op.sourcePlan,plan,op.args.scope==='scene'?op.args.sceneId:undefined,op.args.narration):checkedStoryboard(plan);
    }catch(e){
     console.warn(JSON.stringify({event:'storyboard_attempt_failed',operationId:op._id,attempt:attempt+1,calls:budget.planningCalls,...safeDiagnostic(e,'Planning scenes'),category:validationCategory(e)}));

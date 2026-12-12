@@ -49,7 +49,8 @@ test('brainstorm protects draft ownership, serializes calls, replays results and
     const replay=await brainstorm(store,owner,key,body,()=>assert.fail('repeat inference'));
     assert.equal(replay.replayed,true);
     assert.equal((await brainstorm(store,owner,key,{...body,message:'changed'})).error,'KEY_REUSED');
-    assert.equal((await brainstorm(store,owner,newKey(),{...body,message:'more'},async input=>{assert.equal(input.history[0].message,body.message);return answer;})).status,200);
+    assert.equal((await brainstorm(store,owner,key,{...body,audience:'Children'})).error,'KEY_REUSED');
+    assert.equal((await brainstorm(store,owner,newKey(),{...body,message:'more',audience:'Children',notes:'Use a puddle'},async input=>{assert.equal(input.history[0].message,body.message);assert.match(input.message,/Children/);assert.match(input.message,/Use a puddle/);return answer;})).status,200);
     assert.equal((await brainstorm(store,owner,newKey(),body,async()=>{throw Error('provider failure');})).status,503);
     await store.ideaPayloads.updateOne({_id:hash([owner,key])},{$set:{expiresAt:new Date(0)}});
     assert.equal((await brainstorm(store,owner,key,body)).status,410);

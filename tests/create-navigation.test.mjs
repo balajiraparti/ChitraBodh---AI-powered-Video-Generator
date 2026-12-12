@@ -23,7 +23,7 @@ test('explicit library and expired-video links keep their destination during an 
   assert.equal(draft.initial.topic, 'Binary search');
   assert.equal(draft.activeJobId, 'running');
   const {seed, activeJobId} = (await open({fromJob:'original'})).props;
-  assert.deepEqual(seed, {sourceJobId:'original', topic:'Water cycle', voiceCatalogId:'adam', captions:false});
+  assert.deepEqual(seed, {sourceJobId:'original', title:'', audience:'', notes:'', topic:'Water cycle', voiceCatalogId:'adam', captions:false});
   assert.equal(activeJobId, 'running');
   assert.deepEqual(await createPage(store, 'other', {fromJob:'original'}), {notFound:true});
   active.active = false;

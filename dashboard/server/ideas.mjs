@@ -1,3 +1,4 @@
+import {validBrief,planningBrief} from './project-brief.mjs';
 import {touchOwner,ownerMutation} from './lifecycle-guard.mjs';
 import {ObjectId} from 'mongodb';
 import {createHash,randomUUID} from 'node:crypto';
@@ -17,14 +18,14 @@ export function ideaInput(pairs,message){
   return result;
 }
 export async function brainstorm(store,owner,key,body,infer=suggestIdeas){
-  if(!uuid.test(key)||!body||typeof body.message!=='string'||Object.keys(body).some(k=>!['message','draftId','conversationId'].includes(k)))return fail(400,'INVALID_INPUT');
+  if(!uuid.test(key)||!body||!validBrief(body)||typeof body.message!=='string'||Object.keys(body).some(k=>!['message','draftId','conversationId','audience','notes'].includes(k)))return fail(400,'INVALID_INPUT');
   const {draftId,conversationId}=body,message=body.message.trim();
   if(!message||[...message].length>1000||((draftId!==undefined)===(conversationId!==undefined))||
     (draftId!==undefined && (typeof draftId!=='string'||!/^[a-f0-9]{64}$/i.test(draftId)))||
     (conversationId!==undefined && (typeof conversationId!=='string'||!uuid.test(conversationId))))return fail(400,'INVALID_INPUT');
   if(draftId && !await store.projects.findOne({_id:draftId,ownerId:owner,status:'draft'},{projection:{_id:1}}))return fail(404,'DRAFT_NOT_FOUND');
   const scope=draftId||conversationId;
-  const now=new Date(),cmdId=digest([owner,key]),hash=digest([scope,message]),historyId=digest([owner,scope]);
+  const now=new Date(),cmdId=digest([owner,key]),hash=digest([scope,message,...(body.audience||body.notes?[body.audience??'',body.notes??'']:[])]),historyId=digest([owner,scope]);
   const {ideaCommands,ideaLocks,ideaPayloads}=store;
   async function replay(){
     const cmd=await ideaCommands.findOne({_id:cmdId});
@@ -58,7 +59,7 @@ export async function brainstorm(store,owner,key,body,infer=suggestIdeas){
     const history=await ideaPayloads.findOne({_id:historyId,expiresAt:{$gt:now}});
     const pairs=history?.pairs||[];
     let answer;
-    try{answer=await infer(ideaInput(pairs,message));}
+    try{answer=await infer(ideaInput(pairs,message+planningBrief(body)));}
     catch(error){
       const code=['IDEAS_INVALID_REPLY','IDEAS_PROVIDER_CONFIG','IDEAS_PROVIDER_LIMIT'].includes(error?.message)?error.message:'IDEAS_UNAVAILABLE';
       await ideaCommands.updateOne({_id:cmdId,attempt},{$set:{status:'failed',errorCode:code}});return fail(503,code);

@@ -1,3 +1,4 @@
+import {projectBrief} from './project-brief.mjs';
 import {narratorChoices} from './narrators.mjs';
 import {preferences} from './preferences.mjs';
 import {readDraft} from './drafts.mjs';
@@ -13,7 +14,7 @@ export async function createPage({projects,jobs,versions,preferences:collection}
     if(source&&await projects.findOne({_id:source.projectId,ownerId:owner,status:{$in:['deleting','deleted']}}))return {notFound:true};
     const version=source && await versions.findOne({_id:source.versionId,ownerId:owner});
     if(!version)return {notFound:true};
-    const seed={sourceJobId:source._id,topic:version.topic,voiceCatalogId:version.settingsSnapshot.voiceCatalogId,captions:source.kind==='caption'?source.captions:version.settingsSnapshot.captions};
+    const seed={sourceJobId:source._id,...projectBrief(version),topic:version.topic,voiceCatalogId:version.settingsSnapshot.voiceCatalogId,captions:source.kind==='caption'?source.captions:version.settingsSnapshot.captions};
     return {props:{initial:null,seed,activeJobId,voices:narratorChoices()}};
   }
   const initial=query.new==='1' && query.draft===undefined ? null : await readDraft(projects,owner,query.draft);

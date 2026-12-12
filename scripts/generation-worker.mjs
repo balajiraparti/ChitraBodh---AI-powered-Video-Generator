@@ -1,3 +1,4 @@
+import {planningBrief} from '../dashboard/server/project-brief.mjs';
 import {readFile} from 'node:fs/promises';
 import {finiteWorker} from './worker-mode.mjs';
 import {ObjectId} from 'mongodb';
@@ -89,7 +90,7 @@ try{
         }
         renderProps=JSON.parse(Buffer.concat(chunks).toString('utf8'));
       }
-      manifest=await executePipeline({demo:false,topic:version.topic,voice,captions:job.kind==='caption'?job.captions:settings.captions,revisionContext,renderProps,approvedPlan},
+      manifest=await executePipeline({demo:false,topic:version.topic,briefContext:planningBrief(version),voice,captions:job.kind==='caption'?job.captions:settings.captions,revisionContext,renderProps,approvedPlan},
         async (stage,renderPercent)=>{
           const progress = {stage:pipelineStages[stage] || 'planning'};
           if (Number.isInteger(renderPercent)) progress.renderPercent = renderPercent;
