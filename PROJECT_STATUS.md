@@ -2,6 +2,13 @@
 
 Updated 12 December 2026. Use this file to choose the next feature and record what ships. The first dashboard milestone ends when a newly registered creator can sign in, enter a topic, and download their narrated vertical video without using a terminal.
 
+## 12 December Landing playback controls cleanup
+
+- Simplified [LandingVideo.jsx](dashboard/components/LandingVideo.jsx) and [landing.css](dashboard/pages/landing.css) by removing the external `Watch with sound` / `Pause video` / `Resume video` button and the `Open video` link from below the scene beats, replacing idle playback activation with a single inside-frame `Play` pill (`cb-vjs-idle-play`, `>= 44px` hit target) alongside the hover preview and clickable `01 Overview`–`05 Collection` beats, and keeping Video.js HUD playback controls inside the player.
+- Updated [landing-video.browser.mjs](tests/landing-video.browser.mjs) and [ui-ux-remediation.test.tsx](tests/ui-ux-remediation.test.tsx) to assert both the inside-frame `Play` / Video.js HUD controls and the absence of external `Watch with sound`, `Pause video`, `Resume video`, and `Open video` controls.
+- Checks: `npm run typecheck`, `npm test` (`147 passed, 13 skipped`), `npm run dashboard:build`, `node tests/landing-video.browser.mjs` (`17` Chrome checks passed), headless Chrome checks across `/`, `/preview`, and `/sign-in` (`6` checks passed), visual inspection of desktop/watch/mobile landing screenshots, and `git diff --check`.
+- Remaining: deploy latest `dev` build to Vercel production and verify live workspace/E2E flows tracked below.
+
 ## 12 December UI/UX audit and remediation completed (Slices 1–3)
 
 - Implemented all 13 findings (`C1`–`C3`, `CH1`–`CH4`, `H1`–`H3`, `M1`–`M3`) tracked in [UI-UX-Audit-and-Remediation-Plan.md](docs/UI-UX-Audit-and-Remediation-Plan.md):

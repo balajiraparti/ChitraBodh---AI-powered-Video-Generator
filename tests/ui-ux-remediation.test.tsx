@@ -19,6 +19,8 @@ import InstagramConnection from '../dashboard/components/InstagramConnection';
 import Versions from '../dashboard/components/Versions';
 // @ts-ignore Dashboard component is plain JavaScript.
 import { ScheduleActions } from '../dashboard/components/PublicationSchedule';
+// @ts-ignore Dashboard component is plain JavaScript.
+import LandingVideo from '../dashboard/components/LandingVideo';
 // @ts-ignore Dashboard page is plain JavaScript.
 import Create from '../dashboard/pages/create';
 // @ts-ignore Dashboard page is plain JavaScript.
@@ -130,9 +132,13 @@ test('H1-H3 & M1-M2: workspace video player, timezone helper, interactive previe
   assert.match(player, /<track kind="captions"/);
 
   const indexSrc = readFileSync('dashboard/pages/index.js', 'utf8');
+  const landingSrc = readFileSync('dashboard/components/LandingVideo.jsx', 'utf8');
   const threadSrc = readFileSync('dashboard/components/UnderstandingThread.jsx', 'utf8');
   assert.doesNotMatch(indexSrc, /<a\b/);
   assert.doesNotMatch(threadSrc, /<a\b/);
+  assert.doesNotMatch(landingSrc, /Resume video|Pause video|Watch with sound|Open video/);
+  const landingHtml = renderToStaticMarkup(<LandingVideo />);
+  assert.doesNotMatch(landingHtml, /Resume video|Open video/);
 
   const previewHtml = renderToStaticMarkup(<Preview />);
   assert.doesNotMatch(previewHtml, /empty-frames|<i\/>/);

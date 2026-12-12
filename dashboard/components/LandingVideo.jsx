@@ -216,6 +216,7 @@ export default function LandingVideo() {
   const pending = useRef(0);
   const delay = useRef(null);
   const pendingSeek = useRef(null);
+  const restoreFocus = useRef(false);
 
   const [enhanced, setEnhanced] = useState(false);
   const [canHover, setCanHover] = useState(false);
@@ -240,7 +241,7 @@ export default function LandingVideo() {
     pending.current += 1;
     if (mode.current !== 'preview') return;
     if (root.current?.querySelector('[data-stop-preview]') === document.activeElement) {
-      root.current.querySelector('[data-watch]')?.focus();
+      restoreFocus.current = true;
     }
     changeMode('idle');
     if (video.current) {
@@ -248,6 +249,13 @@ export default function LandingVideo() {
       video.current.pause();
     }
   }, []);
+
+  useEffect(() => {
+    if (state === 'idle' && restoreFocus.current) {
+      restoreFocus.current = false;
+      root.current?.querySelector('[data-watch]')?.focus();
+    }
+  }, [state]);
 
   const hoverAllowed = () =>
     window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
@@ -337,7 +345,7 @@ export default function LandingVideo() {
       try {
         await media.play();
       } catch {
-        setError('Playback could not start. Try the player controls or open the video below.');
+        setError('Playback could not start. Try using the player controls or choosing a scene above.');
       }
     }
   }, []);
@@ -360,7 +368,7 @@ export default function LandingVideo() {
     try {
       await media.play();
     } catch {
-      setError('Playback could not start. Try the player controls or open the video below.');
+      setError('Playback could not start. Try using the player controls or choosing a scene above.');
     }
   };
 
@@ -389,7 +397,7 @@ export default function LandingVideo() {
         pendingSeek.current = null;
       }
     } catch {
-      setError('Playback could not start. Try the player controls or open the video below.');
+      setError('Playback could not start. Try using the player controls or choosing a scene above.');
     }
   };
 
@@ -492,13 +500,25 @@ export default function LandingVideo() {
                   onError={() => {
                     stopPreview();
                     setPlaying(false);
-                    setError('The video could not load. Try opening it directly below.');
+                    setError('The video could not load. Check your connection and try playing again.');
                   }}
                 >
                   <source src="/media/water-cycle.mp4" type="video/mp4" />
-                  Your browser does not support embedded video.{' '}
-                  <a href="/media/water-cycle.mp4">Watch the water-cycle explainer</a>.
+                  Your browser does not support embedded video.
                 </Video>
+
+                {enhanced && state === 'idle' && (
+                  <button
+                    type="button"
+                    data-watch=""
+                    className="cb-vjs-idle-play"
+                    onClick={watch}
+                    aria-label="Play video with sound"
+                  >
+                    <PlayGlyph paused ended={false} />
+                    <span>Play</span>
+                  </button>
+                )}
 
                 {enhanced && state !== 'idle' && (
                   <SceneStudyHud
@@ -550,17 +570,13 @@ export default function LandingVideo() {
 
         {enhanced && (
           <div className="scene-study-actions">
-            <button type="button" data-watch="" onClick={watch}>
-              <UiIcon name="play_circle" size={18} />
-              {state === 'watch' ? (playing ? 'Pause video' : 'Resume video') : 'Watch with sound'}
-            </button>
             {state === 'preview' ? (
               <button type="button" data-stop-preview="" className="scene-study-stop" onClick={stopPreview}>
                 Stop preview
               </button>
             ) : (
               <span className="scene-study-hint">
-                {canHover && state === 'idle' ? 'Hover for a silent preview' : 'Jump scenes or scrub timeline'}
+                {canHover && state === 'idle' ? 'Hover for a silent preview · click to play' : 'Choose a scene or scrub the timeline'}
               </span>
             )}
           </div>
@@ -570,9 +586,6 @@ export default function LandingVideo() {
             {error}
           </p>
         )}
-        <a className="scene-study-link" href="/media/water-cycle.mp4">
-          Open video <span aria-hidden="true">↗</span>
-        </a>
       </figcaption>
     </figure>
   );

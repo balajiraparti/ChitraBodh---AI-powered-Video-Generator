@@ -80,12 +80,12 @@
 #daylight .stitch-home .scene-study-chapter-btn[aria-pressed="true"]{background:var(--forest);border-color:var(--forest);color:#fff}
 .scene-study-chapter-num{font-variant-numeric:tabular-nums;font-weight:700;opacity:0.78}
 .scene-study-chapter-btn small{font-variant-numeric:tabular-nums;font-size:11px;opacity:0.75}
-.scene-study-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
-#daylight .scene-study-actions button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 12px;border:1px solid var(--control-border);border-radius:10px;background:#fff;color:var(--forest);font-size:13px;font-weight:600;transition:background-color 180ms var(--preview-ease)}
-#daylight .scene-study-actions button:hover{background:#edf2e9}
-#daylight .scene-study-actions .scene-study-stop{border-color:transparent;text-decoration:underline;font-weight:400}
+.scene-study-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;min-height:24px}
+#daylight .scene-study-actions .scene-study-stop{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:6px 12px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--forest);font-size:13px;text-decoration:underline;font-weight:500}
+#daylight .scene-study-actions .scene-study-stop:hover{background:#edf2e9}
 .scene-study-hint{font-size:11px;color:var(--muted)}
-#daylight .scene-study-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--muted);font-size:12px;text-underline-offset:4px}
+#daylight .stitch-home .cb-vjs-idle-play{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:5;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;min-width:44px;padding:8px 16px;border:1px solid rgba(255,255,255,0.22);border-radius:999px;background:rgba(0,81,66,0.92);color:#fff;font-size:12.5px;font-weight:600;line-height:1;white-space:nowrap;backdrop-filter:blur(8px);box-shadow:0 8px 20px -10px rgba(27,28,24,0.45);transition:background-color 160ms var(--preview-ease),transform 160ms var(--preview-ease)}
+#daylight .stitch-home .cb-vjs-idle-play:hover{background:#123e33;transform:translateX(-50%) translateY(-1px)}
 #daylight .scene-study figcaption>.scene-study-error{color:#963a25}
 #daylight .landing-home #how-it-works{margin-top:48px;padding-top:40px;border-top:1px solid var(--stroke)}
 #daylight .landing-details>h2{font-size:28px;line-height:1.3;font-weight:500;margin-bottom:32px}
@@ -113,7 +113,7 @@
 }
 @media(max-width:400px){.scene-study-stage{display:block;padding:20px 12px 24px 0}.scene-study-note{display:none}.scene-study-stack{max-width:276px;margin:auto}.scene-study-hint{flex-basis:100%}.landing-actions{align-items:stretch}.landing-actions a{flex:1;white-space:nowrap}}
 @media(pointer:coarse){#daylight .stitch-home .scene-study-chapter-btn,#daylight .stitch-home .cb-vjs-btn{min-height:44px;min-width:44px}}
-@media(prefers-reduced-motion:reduce){.scene-study-frame,.scene-study-sheet,.scene-study-progress span,.cb-vjs-controls,.cb-vjs-top,.cb-vjs-chapter,.cb-vjs-thumb,.cb-vjs-slider-preview,.cb-vjs-wave i{transition:none!important;animation:none!important;transform:none}}
-html[data-motion="reduce"] .scene-study-frame,html[data-motion="reduce"] .scene-study-sheet{transform:none;transition:none}
+@media(prefers-reduced-motion:reduce){.scene-study-frame,.scene-study-sheet,.scene-study-progress span,.cb-vjs-controls,.cb-vjs-top,.cb-vjs-chapter,.cb-vjs-thumb,.cb-vjs-slider-preview,.cb-vjs-wave i,.cb-vjs-idle-play{transition:none!important;animation:none!important;transform:none}}
+html[data-motion="reduce"] .scene-study-frame,html[data-motion="reduce"] .scene-study-sheet,html[data-motion="reduce"] .cb-vjs-idle-play{transform:none;transition:none}
 html[data-motion="reduce"] .scene-study-progress span,html[data-motion="reduce"] .cb-vjs-controls,html[data-motion="reduce"] .cb-vjs-top,html[data-motion="reduce"] .cb-vjs-wave i{transition:none;animation:none}
 @media(forced-colors:active){.scene-study-frame,.scene-study-sheet,.cb-vjs-controls{border:1px solid CanvasText;box-shadow:none;background:Canvas}.scene-study-preview-label,.cb-vjs-badge,.cb-vjs-scene-pill,.cb-vjs-preview-pill{background:Canvas;color:CanvasText;border:1px solid CanvasText}.cb-vjs-chapter-fill{background:Highlight}}
